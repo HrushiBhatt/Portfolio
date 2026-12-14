@@ -3,6 +3,8 @@ import cicadaCover from '../assets/images/work/cicada/cover.png?lossless=true&re
 import cicadaSystemOverview from '../assets/images/work/cicada/diagrams/system-overview.svg';
 import cicadaSystemDataPath from '../assets/images/work/cicada/diagrams/system-data-path.svg';
 import cicadaNodeComponents from '../assets/images/work/cicada/diagrams/node-components.svg';
+import cicadaNodeExterior from '../assets/videos/cicada/node-exterior.mp4';
+import cicadaNodeInternals from '../assets/videos/cicada/node-internals.mp4';
 import nerdmarketCover from '../assets/images/work/nerdmarket/cover.png?responsive';
 import radarRobotCover from '../assets/images/work/radar-robot/cover.jpg?responsive';
 import riscvCover from '../assets/images/work/riscv-cpu/cover.png?responsive';
@@ -11,10 +13,14 @@ import brewFocusCover from '../assets/images/work/brew-focus/cover.png?responsiv
 export interface ProjectMetric { label: string; value: string }
 export interface ProjectLink   { label: string; url: string }
 export interface ProjectImage  { src: string; width: number; height: number; alt: string; caption: string }
+/** A short looping clip (converted from a GIF), played muted like an animated image. */
+export interface ProjectVideo  { src: string; width: number; height: number; alt: string; caption: string }
 
 export interface Project {
   slug: string;
   title: string;
+  /** One short line for the project card; the full tagline and everything else open in the write-up. */
+  blurb: string;
   tagline: string;
   role: string;
   team?: string;
@@ -25,7 +31,7 @@ export interface Project {
   highlights: string[];
   metrics?: ProjectMetric[];
   /** Extra titled blocks shown between "What I built" and "Hard problems". */
-  sections?: { title: string; paragraphs?: string[]; images?: ProjectImage[]; items?: string[] }[];
+  sections?: { title: string; paragraphs?: string[]; images?: ProjectImage[]; videos?: ProjectVideo[]; items?: string[] }[];
   challenges?: string[];
   githubUrl?: string;
   /** Extra links shown next to GitHub in the project details. */
@@ -41,11 +47,12 @@ export const projects: Project[] = [
   {
     slug: 'cicada',
     title: 'Cicada: Wildfire Detection Network',
+    blurb: 'A solar-powered LoRa sensor mesh that spots field fires and alerts responders.',
     tagline: 'A solar-powered LoRa sensor mesh that watches farmland for field fires and alerts responders on a live map dashboard before a fire can spread.',
     role: 'Sensor Integration Engineer',
     team: '7-person',
-    timeframe: 'August 2026 - Present',
-    category: 'Senior Design Project',
+    timeframe: 'Aug 2026 - Present',
+    category: '',
     tech: ['C++', 'Zephyr RTOS', 'STM32', 'I2C', 'UART', 'Python', 'SPI', 'CMake', 'Sensirion SEN66', 'NEO-6M GPS', 'Nix', 'LoRa', 'LoRaWAN', 'RadioLib', 'Java', 'Spring Boot', 'Spring Data JPA', 'Hibernate', 'PostgreSQL', 'Maven', 'GitLab CI/CD', 'React'],
     summary:
       'Cicada is a 7-person senior design project at Iowa State University: a network of solar-powered sensor nodes staked across a field. Each node samples the air and relays its readings hop by hop over LoRa radio to a gateway. The gateway feeds a Spring Boot and PostgreSQL backend, and a React dashboard maps every node with live readings and GPS-tagged fire alerts. As Sensor Integration Engineer, I worked with one teammate on everything between the sensor and the radio: sensor selection, Zephyr RTOS firmware, the power system, and the compartment that lets outside air reach the sensor.',
@@ -104,6 +111,22 @@ export const projects: Project[] = [
             caption: 'Prototype node: power cap, electronics bay, and sensor bay.',
           },
         ],
+        videos: [
+          {
+            src: cicadaNodeExterior,
+            width: 480,
+            height: 754,
+            alt: 'Rotating 3D model of the node enclosure on its post: a conical cap with the antenna, over a louvered housing.',
+            caption: '3D model of the node enclosure.',
+          },
+          {
+            src: cicadaNodeInternals,
+            width: 268,
+            height: 420,
+            alt: 'Rotating 3D model of the node with a transparent enclosure, showing the boards and wiring inside.',
+            caption: 'The same model with the enclosure see-through, showing the parts inside.',
+          },
+        ],
       },
       {
         title: 'Key design decisions',
@@ -136,11 +159,12 @@ export const projects: Project[] = [
   {
     slug: 'nerdmarket',
     title: 'NerdMarket: Collectibles Marketplace',
+    blurb: 'A stock market style trading app for Pokemon, MTG, and Yu-Gi-Oh cards.',
     tagline: 'Stock Market for trading cards with intuitive features such as AI card scanning, live community chats, scheduled notifications, price tracking, and collection binders',
     role: 'Backend Engineer',
     team: '4-person',
-    timeframe: 'January 2026 - May 2026',
-    category: 'Full-Stack Development',
+    timeframe: 'Jan 2026 - May 2026',
+    category: '',
     tech: ['Java', 'Spring Boot', 'MySQL', 'Maven', 'Spring Data JPA', 'Spring WebSockets', 'Hibernate', 'Lombok', 'Swagger/OpenAPI', 'GitLab CI/CD'],
     summary:
       'A stock-market-style marketplace for Pokémon, MTG, and Yu-Gi-Oh! cards. Users track real-time prices, watch the biggest movers, manage a personal binder, and chat in card-specific rooms — all backed by a unified data pipeline aggregating three external card APIs.',
@@ -158,11 +182,12 @@ export const projects: Project[] = [
   {
     slug: 'radar-robot',
     title: 'Intelligent Robotic Navigation System',
+    blurb: 'An autonomous robot capable of navigating its surroundings without colliding with objects.',
     tagline: 'Roomba equipped with IR, PING, Bump, and Cliff sensors able to navigate autonomously through an object filled area and accurately detect height, width, depth, and distance of each object it sees in its path.',
     role: 'Embedded Software Engineer',
     team: '4-person',
-    timeframe: 'January 2025 - May 2025',
-    category: 'Embedded Systems & Design',
+    timeframe: 'Jan 2025 - May 2025',
+    category: '',
     tech: ['C', 'ARM Cortex-M4 MCU', 'UART', 'Python', 'ADC', 'Sensors', 'TCP sockets', 'Tkinter', 'Matplotlib'],
     summary:
       'A mobile robot that sweeps its surroundings with a servo-mounted sensor array and streams live measurements to a real-time radar visualization on a laptop. The system spans bare-metal C firmware, sensor fusion, and a threaded Python GUI communicating over TCP.',
@@ -178,11 +203,12 @@ export const projects: Project[] = [
   {
     slug: 'riscv-cpu',
     title: 'Pipelined RISC-V Processors',
+    blurb: 'Single-cycle, software-scheduled and hardware-scheduled processors in VHDL.',
     tagline: 'Three distinct processors built and tested. Single-Cycle, Software Scheduled, and Hardware Scheduled designs.',
     role: 'Hardware Design Engineer',
     team: '2-person',
-    timeframe: 'August 2025 - December 2025',
-    category: 'Computer Organization & Assembly-Level Programming',
+    timeframe: 'Aug 2025 - Dec 2025',
+    category: '',
     tech: ['Structural VHDL', 'Python Testing', 'RISC-V Assembly', 'ModelSim', 'RARS', 'Quartus'],
     summary:
       'RV32I processors built in structural VHDL from a single-cycle baseline up to a 5-stage pipeline with hardware forwarding and hazard detection. Verified cycle-accurate against the RARS reference simulator on mergesort, grendel, and control-flow benchmarks.',
@@ -211,9 +237,10 @@ export const projects: Project[] = [
   {
     slug: 'brew-focus',
     title: 'Brew Focus',
+    blurb: 'A pixel-art pomodoro timer whose timers run on the server.',
     tagline: 'A pixel-art pomodoro timer and focus tracker whose timers run on a Spring Boot server, so a block keeps going when the tab closes, survives restarts, and shows the same seconds on every device.',
     role: 'Software Developer',
-    category: 'Web Development',
+    category: '',
     tech: ['Java', 'Spring Boot', 'Spring Security', 'React.js', 'SQLite', 'Docker', 'OAuth 2.0', 'JWT', 'Flyway', 'JdbcClient', 'Server-Sent Events', 'Zustand', 'React Router', 'Vite', 'JavaScript', 'JUnit 5', 'Mockito', 'Vitest', 'Playwright', 'GitHub Actions', 'Web Audio API'],
     summary:
       'A pomodoro timer and productivity tracker with a Spring Boot (Java 21) backend and a React frontend. Every block follows one flow: set an intention, optionally breathe, focus while a pixel-art mug drains, write a one-line reflection, then take a break while it refills. Tasks, custom modes, streaks, a year heatmap and a café that fills as blocks finish sit around it. People sign in with a password or with Google or GitHub over OAuth 2.0, and a GitHub Pages build runs the same screens entirely in the browser. I rebuilt it from Go and Angular with identical behavior, down to the JSON shapes and error messages.',

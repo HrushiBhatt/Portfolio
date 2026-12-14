@@ -2,9 +2,8 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <!-- Desktop-only layout: phones render the full 1280px page, scaled to fit. -->
-    <meta name="viewport" content="width=1280" />
-    <meta name="theme-color" content="#020a06" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0a0a0b" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 
     <title>Hrushi Bhatt — Computer Engineer</title>
@@ -24,13 +23,13 @@
     <meta name="twitter:title" content="Hrushi Bhatt — Computer Engineer" />
     <meta name="twitter:description" content="Embedded firmware, CPU design, and software product — from VHDL to shipped features at Motorola." />
 
-    <!-- Lets CSS hide scroll-reveal content only when JS is running (see src/hooks/useReveal.ts) -->
+    <!--
+      Lets CSS hide entrance and scroll-reveal content only when JS is running (hooks/useReveal.ts,
+      hooks/useFieldMotion.ts), and skip the entrance entirely for people who prefer reduced motion.
+    -->
     <script>
       document.documentElement.classList.add('js');
-      // Play the intro (components/Intro.tsx) only on the first page load of a session.
-      try {
-        if (sessionStorage.getItem('intro-seen')) document.documentElement.classList.add('intro-seen');
-      } catch (e) {}
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('reduced');
     </script>
   </head>
   <body>

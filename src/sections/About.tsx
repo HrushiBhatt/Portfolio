@@ -1,173 +1,115 @@
-import { useRef } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Icon } from '../components/Icon';
+import { ObjectiveDialog } from '../components/ObjectiveDialog';
 import { Section } from '../components/Section';
 import { TagList } from '../components/TagList';
-import { revealDelay } from '../hooks/useReveal';
+import { Tilt } from '../components/Tilt';
 import { profile, skills } from '../data/profile';
-import { gsap, SplitText, useMotion } from '../lib/gsap';
+import { revealDelay } from '../hooks/useReveal';
 import { imgProps } from '../lib/picture';
 import headshot from '../assets/images/headshot.jpg?responsive';
 import isuLogo from '../assets/images/isu-logo.png?responsive';
-import styles from './About.module.css';
-
-const TOOL_COUNT = new Set(skills.flatMap((group) => group.items)).size;
 
 export function About() {
   const { education } = profile;
-  const root = useRef<HTMLDivElement>(null);
+  // Which career objective statement is open, if any
+  const [objective, setObjective] = useState<number | null>(null);
 
-  useMotion(() => {
-    const q = gsap.utils.selector(root);
-
-    // The registration marks grow out from each corner once the portrait has wiped open
-    gsap.fromTo(
-      q(`.${styles.corners}`),
-      { '--mark': '0px' },
-      {
-        '--mark': '12px',
-        duration: 1.2,
-        delay: 0.9,
-        scrollTrigger: { trigger: q(`.${styles.frame}`)[0], start: 'top 88%', once: true },
-      },
-    );
-
-    // The summary lights up word by word as it scrolls through the screen
-    const { words } = SplitText.create(q(`.${styles.summary}`), { type: 'words', aria: 'none' });
-    gsap.fromTo(
-      words,
-      { opacity: 0.22 },
-      {
-        opacity: 1,
-        ease: 'none',
-        stagger: 0.1,
-        scrollTrigger: { trigger: q(`.${styles.summary}`)[0], start: 'top 82%', end: 'top 50%', scrub: true },
-      },
-    );
-  }, root);
+  const facts: { label: string; value: ReactNode }[] = [
+    {
+      label: 'Education',
+      value: (
+        <span className="flex items-center gap-3.5">
+          <img {...imgProps(isuLogo, '34px')} alt="" loading="lazy" className="h-auto w-[34px] shrink-0" />
+          <span>
+            <strong className="block font-semibold">{education.degree}</strong>
+            <span className="text-ink-faint">
+              {education.school}, {education.location}. Graduating {education.graduation}.
+            </span>
+          </span>
+        </span>
+      ),
+    },
+    { label: 'Focus', value: profile.focus.join(', ') },
+    { label: 'Seeking', value: profile.seeking },
+    { label: 'Off the clock', value: profile.interests.split(' | ').join(', ') },
+  ];
 
   return (
-    <Section
-      id="about"
-      kicker="about"
-      title={
-        <>
-          Short <em>Profile</em>
-        </>
-      }
-    >
-      <div ref={root} className={styles.profile}>
-        {/* Laid out like an engineering datasheet, with a small ID-style figure set into its header */}
-        <article className={styles.sheet} data-reveal>
-          <header className={styles.sheetHead}>
-            <figure className={styles.figure}>
-              <div className={styles.frame}>
-                <img
-                  {...imgProps(headshot, '140px')}
-                  alt={`Portrait of ${profile.name}`}
-                  className={styles.photo}
-                  data-clip
-                  loading="lazy"
-                  decoding="async"
-                />
-                <span className={styles.corners} aria-hidden="true" />
-              </div>
-              <figcaption className={styles.caption}>
-                <span>Fig. 01</span> {education.location}
-              </figcaption>
-            </figure>
+    <Section id="about">
+      <div className="grid gap-x-[clamp(40px,6vw,96px)] gap-y-12 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <figure data-reveal className="max-w-[420px]">
+          <Tilt max={8} className="overflow-hidden rounded-[28px]">
+            <img
+              {...imgProps(headshot, '(min-width: 768px) 420px, 90vw')}
+              alt={`Portrait of ${profile.name}`}
+              loading="lazy"
+              className="depth-layer aspect-[4/5] w-full scale-[1.08] object-cover object-[50%_30%]"
+            />
+          </Tilt>
+        </figure>
 
-            <div className={styles.identity}>
-              <p className={styles.docLabel}>Spec sheet · Rev. {education.graduation.slice(-4)}</p>
-              <h3 className={styles.name}>{profile.name}</h3>
-              <p className={styles.role}>{profile.role}</p>
-            </div>
-
-            <p className={styles.status}>
-              <span className="pulse-dot" /> Open to work
-            </p>
-          </header>
-
-          <p className={styles.summary}>{profile.summary}</p>
-
-          <dl className={styles.specs}>
-            <div className={styles.spec} data-reveal style={revealDelay(150)}>
-              <dt>
-                <span>01</span>Education
-              </dt>
-              <dd className={styles.education}>
-                <img {...imgProps(isuLogo, '30px')} alt="" className={styles.logo} loading="lazy" />
-                <span>
-                  <strong>{education.degree}</strong>
-                  {education.school} · {education.graduation}
-                </span>
-              </dd>
-            </div>
-            <div className={styles.spec} data-reveal style={revealDelay(230)}>
-              <dt>
-                <span>02</span>Focus
-              </dt>
-              <dd>
-                <TagList items={profile.focus} />
-              </dd>
-            </div>
-            <div className={styles.spec} data-reveal style={revealDelay(310)}>
-              <dt>
-                <span>03</span>Seeking
-              </dt>
-              <dd>{profile.seeking}</dd>
-            </div>
-            <div className={styles.spec} data-reveal style={revealDelay(390)}>
-              <dt>
-                <span>04</span>Off the clock
-              </dt>
-              <dd>{profile.interests}</dd>
-            </div>
-          </dl>
-        </article>
-      </div>
-
-      <div className={styles.block}>
-        <h3 className={styles.subhead} data-split>
-          Career <em>Objective</em>
-        </h3>
-        <div className={styles.objective} data-reveal>
-          {profile.objective.map((part, i) => (
-            <div key={part.label} className={styles.objectivePart}>
-              <p className={styles.objectiveLabel}>
-                <span>0{i + 1}</span>
-                {part.label}
-              </p>
-              <p>{part.text}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div className={styles.block}>
-        <header className={styles.toolboxHead}>
-          <h3 className={styles.subhead} data-split>
-            My <em>Toolbox</em>
-          </h3>
-          <p className={styles.toolboxSub} data-reveal>
-            {TOOL_COUNT} core tools across {skills.length} areas
+        <div>
+          <p data-reveal className="text-[clamp(26px,2.7vw,38px)] leading-[1.2] font-semibold tracking-[-0.02em]">
+            {profile.summary}.
           </p>
-        </header>
 
-        <div className={styles.table}>
-          {skills.map((group, i) => (
-            <div key={group.label} className={styles.row} data-reveal style={revealDelay(i * 60)}>
-              <div className={styles.rowHead}>
-                <span className={styles.rowIcon}>
-                  <Icon name={group.icon} size={16} />
-                </span>
-                <h4>{group.label}</h4>
-                <span className={styles.count}>{group.items.length}</span>
+          <dl data-reveal className="mt-10 border-t border-rule">
+            {facts.map((fact) => (
+              <div key={fact.label} className="grid gap-1 border-b border-rule py-4 sm:grid-cols-[140px_minmax(0,1fr)] sm:gap-6">
+                <dt className="text-[15px] text-ink-faint">{fact.label}</dt>
+                <dd className="text-[17px] leading-[1.5]">{fact.value}</dd>
               </div>
-              <TagList items={group.items} fallbackIcon={group.icon} />
-            </div>
-          ))}
+            ))}
+          </dl>
+
+          <h3 data-reveal className="mt-12 text-[22px] font-bold">
+            Career objective
+          </h3>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            {profile.objective.map((part, i) => (
+              <button
+                key={part.label}
+                type="button"
+                onClick={() => setObjective(i)}
+                aria-haspopup="dialog"
+                data-reveal
+                style={revealDelay(i * 80)}
+                className="group flex items-start gap-4 rounded-[20px] bg-panel p-5 text-left ring-1 ring-rule transition-[box-shadow,translate] duration-300 ease-out hover:-translate-y-0.5 hover:ring-ink/40"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[18px] font-bold">{part.label}</span>
+                  <span className="mt-1 block text-[15px] leading-[1.45] text-ink-soft">{part.teaser}</span>
+                </span>
+                <Icon
+                  name="arrowRight"
+                  size={18}
+                  className="mt-1 text-ink-faint transition-[translate,color] duration-300 ease-out group-hover:translate-x-1 group-hover:text-ch1"
+                />
+              </button>
+            ))}
+          </div>
         </div>
       </div>
+
+      <div className="mt-[clamp(72px,9vw,120px)]">
+        <h3 data-reveal className="display text-[clamp(36px,4vw,56px)] leading-[0.95]">
+          Toolbox
+        </h3>
+        <ul className="mt-8 grid gap-x-10 gap-y-8 border-t border-rule-strong pt-8 sm:grid-cols-2 lg:grid-cols-3">
+          {skills.map((group, i) => (
+            <li key={group.label} data-reveal style={revealDelay((i % 3) * 80)}>
+              <p className="mb-3 flex items-center gap-2.5 text-[17px] font-semibold">
+                <Icon name={group.icon} size={18} className="text-ch2" />
+                {group.label}
+              </p>
+              <TagList items={group.items} />
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <ObjectiveDialog index={objective} onSelect={setObjective} onClose={() => setObjective(null)} />
     </Section>
   );
 }

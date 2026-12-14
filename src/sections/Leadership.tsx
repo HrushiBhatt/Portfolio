@@ -1,76 +1,35 @@
-import { useRef, type CSSProperties } from 'react';
-import { Icon } from '../components/Icon';
 import { Section } from '../components/Section';
 import { leadership } from '../data/leadership';
 import { revealDelay } from '../hooks/useReveal';
-import { gsap, useMotion } from '../lib/gsap';
-import { imgProps } from '../lib/picture';
-import styles from './Leadership.module.css';
 
+/** Each role beside its organisation's logo, kept to a couple of lines. */
 export function Leadership() {
-  const list = useRef<HTMLUListElement>(null);
-
-  // Each print drops onto its card just after the card itself has appeared
-  useMotion(() => {
-    gsap.utils.selector(list)(`.${styles.print}`).forEach((print) => {
-      gsap.from(print, {
-        y: -70,
-        rotate: 16,
-        scale: 0.75,
-        autoAlpha: 0,
-        duration: 1.1,
-        delay: 0.35,
-        ease: 'back.out(1.6)',
-        scrollTrigger: { trigger: print, start: 'top 90%', once: true },
-      });
-    });
-  }, list);
-
   return (
-    <Section id="leadership" kicker="leadership" tone="deep" title={<>Leadership and <em>Interests</em></>}>
-      <ul ref={list} className={styles.grid}>
+    <Section id="leadership" lede="Outside the classroom.">
+      <ul className="grid gap-x-[clamp(32px,5vw,80px)] gap-y-12 md:grid-cols-2">
         {leadership.map((item, i) => (
-          <li key={item.org} className={styles.card} data-reveal style={revealDelay(i * 100)}>
-            <div className={styles.head}>
-              <div>
-                <div className={styles.top}>
-                  <span className={styles.icon}>
-                    <Icon name={item.icon} size={20} />
-                  </span>
-                  {item.period.includes('Present') && (
-                    <span className={styles.badge}>
-                      <span className="pulse-dot" /> Current
-                    </span>
-                  )}
-                </div>
-                <p className={styles.period}>{item.period}</p>
-                <h3 className={styles.title}>{item.title}</h3>
-                <p className={styles.org}>{item.org}</p>
-              </div>
-
-              {item.photo && (
-                <div className={styles.print}>
-                  <figure className={styles.snapshot}>
-                    <div className={styles.window}>
-                      <img
-                        {...imgProps(item.photo.picture, '170px')}
-                        alt={item.photo.alt}
-                        loading="lazy"
-                        decoding="async"
-                        style={{ '--zoom': item.photo.zoom, '--focus': item.photo.focus } as CSSProperties}
-                      />
-                    </div>
-                    <figcaption>{item.photo.caption}</figcaption>
-                  </figure>
-                </div>
-              )}
+          <li key={item.org} data-reveal style={revealDelay(i * 100)} className="flex items-start gap-5">
+            <img
+              src={item.logo}
+              alt={`${item.org} logo`}
+              width={88}
+              height={88}
+              loading="lazy"
+              decoding="async"
+              className="size-[72px] shrink-0 rounded-2xl bg-white object-contain p-1.5 ring-1 ring-rule sm:size-[88px]"
+            />
+            <div className="min-w-0">
+              <p className="text-[15px] text-ink-faint">{item.period}</p>
+              <h3 className="mt-1 text-[clamp(22px,2.2vw,28px)] leading-[1.1] font-bold tracking-[-0.02em]">{item.title}</h3>
+              <p className="mt-1.5 text-[16px] font-semibold text-ch2">{item.org}</p>
+              <ul className="mt-4 grid gap-2 text-[17px] leading-[1.55] text-ink-soft">
+                {item.bullets.map((bullet) => (
+                  <li key={bullet} className="relative pl-5 before:absolute before:top-[0.62em] before:left-0 before:size-[6px] before:rounded-[1px] before:bg-ink/35 before:content-['']">
+                    {bullet}
+                  </li>
+                ))}
+              </ul>
             </div>
-
-            <ul className={styles.bullets}>
-              {item.bullets.map((bullet) => (
-                <li key={bullet}>{bullet}</li>
-              ))}
-            </ul>
           </li>
         ))}
       </ul>

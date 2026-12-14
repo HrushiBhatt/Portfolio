@@ -1,41 +1,44 @@
-import { Header } from './components/Header';
-import { Footer } from './components/Footer';
-import { Intro } from './components/Intro';
-import { TechMarquee } from './components/TechMarquee';
-import { Hero } from './sections/Hero';
-import { About } from './sections/About';
-import { Experience } from './sections/Experience';
-import { Projects } from './sections/Projects';
-import { Leadership } from './sections/Leadership';
-import { Contact } from './sections/Contact';
-import { useMagnetic } from './hooks/useMagnetic';
-import { usePageMotion } from './hooks/usePageMotion';
+import { Nav } from './components/Nav';
+import { Transit } from './components/Transit';
+import { useActiveSection } from './hooks/useActiveSection';
 import { useReveal } from './hooks/useReveal';
-import { useSmoothScroll } from './hooks/useSmoothScroll';
+import { SECTIONS } from './lib/sections';
+import { About } from './sections/About';
+import { Contact } from './sections/Contact';
+import { Experience } from './sections/Experience';
+import { Hero } from './sections/Hero';
+import { Leadership } from './sections/Leadership';
+import { Projects } from './sections/Projects';
 
+const SECTION_IDS = SECTIONS.map((section) => section.id);
+
+/**
+ * An oscilloscope screen in the hero, the work, and a quieter scope to close. Between sections, a
+ * pixel-art level (Transit) plays as you scroll into the next one.
+ */
 export function App() {
-  useSmoothScroll();
   useReveal();
-  usePageMotion();
-  useMagnetic();
+  const active = useActiveSection(SECTION_IDS);
 
   return (
     <>
-      <Intro />
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <Header />
+      <Nav active={active} />
       <main id="main">
         <Hero />
-        <TechMarquee />
-        <Projects />
+        <Transit level={1} label="EXPERIENCE" />
         <Experience />
+        <Transit level={2} label="PROJECTS" />
+        <Projects />
+        <Transit level={3} label="ABOUT" />
         <About />
+        <Transit level={4} label="LEADERSHIP" />
         <Leadership />
+        <Transit level={5} label="CONTACT" />
         <Contact />
       </main>
-      <Footer />
     </>
   );
 }

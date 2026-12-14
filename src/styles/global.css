@@ -1,192 +1,292 @@
-/* ─── Design tokens ─────────────────────────────────────────────────────── */
-:root {
-  /* Dark green: solid tiers, deepest first */
-  --green-950: #010503;
-  --green-900: #020a06;
-  --green-800: #05130c;
-  --green-700: #091d13;
-  --green-600: #0f2a1c;
+/* ─── Tailwind ───────────────────────────────────────────────────────────── */
+/*
+ * Theme + utilities only: the base reset below stays in charge of element defaults. It sits in the
+ * `base` layer so Tailwind utilities can override it.
+ */
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
 
-  /* Orange */
-  --orange: #ff7f1f;
-  --orange-bright: #ff9c52;
-  --orange-deep: #e8650a;
+/*
+ * The palette: a neutral black page with silkscreen-white text, gold (CH1) for whatever is live
+ * (status, timeline, traces), mint (CH2) for names and places, coral for warm highlights. The colour
+ * lives in the accents, the 3D board and the pixel levels. Canvases and SVGs use the same colours
+ * from lib/palette.ts: keep the two in step. Tailwind turns these into utilities (bg-space, ...).
+ */
+@theme static {
+  /* Surfaces */
+  --color-space: #0a0a0b; /* page background */
+  --color-panel: #141416; /* raised surfaces: cards, dialogs, buttons */
+  --color-deep: #0e0e10; /* stage behind contained screenshots */
+  --color-dust: #1b1b1e; /* placeholder behind photos while they load */
 
-  /* Text + lines on green */
-  --text: #f2f7f3;
-  --muted: #afc6b8;
-  --subtle: #7f9c8c;
-  --faint: #41654f;
-  --line: rgba(160, 222, 186, 0.16);
-  --line-strong: rgba(160, 222, 186, 0.3);
+  /* Text and lines */
+  --color-ink: #f4f4f5;
+  --color-ink-soft: #b8b8bf;
+  --color-ink-faint: #86868f;
+  --color-rule: rgb(244 244 245 / 0.09);
+  --color-rule-strong: rgb(244 244 245 / 0.18);
 
+  /* Channels and highlights */
+  --color-ch1: #ffcf5a;
+  --color-ch1-soft: #ffe08f;
+  --color-ch2: #6ff0d0;
+  --color-coral: #ff5d73;
+
+  --font-sans: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-in-out: cubic-bezier(0.76, 0, 0.24, 1);
-  --radius: 14px;
-  --radius-sm: 10px;
-  --header-h: 64px;
-  /* How long the hero's entrance waits for the first-visit intro (components/Intro.tsx) */
-  --intro-offset: 1450ms;
-  --gutter: clamp(48px, 4.5vw, 120px);
+}
 
-  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 28px 56px -28px rgba(0, 0, 0, 0.7);
+:root {
+  --gutter: clamp(20px, 5vw, 72px);
+  --measure: 1240px;
 }
 
 /* ─── Base ──────────────────────────────────────────────────────────────── */
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
 
-html {
-  scroll-behavior: smooth;
-  scroll-padding-top: var(--header-h);
-  -webkit-text-size-adjust: 100%;
-  /* Keeps the page from shifting when the project dialog locks scrolling */
-  scrollbar-gutter: stable;
-  background: var(--green-950);
-  color-scheme: dark;
-}
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 64px;
+    -webkit-text-size-adjust: 100%;
+    background: var(--color-space);
+    color-scheme: dark;
+  }
 
-body {
-  margin: 0;
-  min-width: 1200px;
-  background: var(--green-900);
-  color: var(--text);
-  font-family: var(--font-mono);
-  font-size: 14px;
-  line-height: 1.65;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
+  body {
+    margin: 0;
+    background: var(--color-space);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 17px;
+    line-height: 1.6;
+    font-optical-sizing: auto;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: clip;
+  }
 
-h1,
-h2,
-h3,
-h4 {
-  margin: 0;
-  font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
-  text-wrap: balance;
-}
+  h1,
+  h2,
+  h3,
+  h4 {
+    margin: 0;
+    font-weight: 700;
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
 
-p,
-ul,
-ol,
-dl,
-dd,
-figure {
-  margin: 0;
-}
+  p {
+    text-wrap: pretty;
+  }
 
-ul,
-ol {
-  padding: 0;
-  list-style: none;
-}
+  p,
+  ul,
+  ol,
+  dl,
+  dd,
+  figure {
+    margin: 0;
+  }
 
-img {
-  display: block;
-  max-width: 100%;
-  height: auto;
-}
+  ul,
+  ol {
+    padding: 0;
+    list-style: none;
+  }
 
-a {
-  color: inherit;
-  text-decoration: none;
-}
+  img,
+  svg {
+    display: block;
+    max-width: 100%;
+  }
 
-button,
-input,
-textarea {
-  font: inherit;
-  color: inherit;
-}
+  img {
+    height: auto;
+  }
 
-button {
-  cursor: pointer;
-}
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
 
-::selection {
-  background: var(--orange);
-  color: var(--green-950);
-}
+  button {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+  }
 
-:focus-visible {
-  outline: 2px solid var(--orange);
-  outline-offset: 3px;
-}
+  ::selection {
+    background: var(--color-ch1);
+    color: var(--color-space);
+  }
 
-.intro-seen {
-  --intro-offset: 0ms;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :root {
-    --intro-offset: 0ms;
+  :focus-visible {
+    outline: 2px solid var(--color-ch1);
+    outline-offset: 3px;
+    border-radius: 4px;
   }
 }
 
-/* Lock page scroll behind the project dialog */
+/* Lock page scroll behind an open dialog */
 html:has(dialog[open]) {
   overflow: hidden;
 }
 
-/* ─── Layout helpers ────────────────────────────────────────────────────── */
-/* Sideways reveals mustn't add a horizontal scrollbar; clip, unlike hidden, leaves sticky working */
-main {
-  overflow-x: clip;
+@layer components {
+  .shell {
+    width: 100%;
+    max-width: calc(var(--measure) + 2 * var(--gutter));
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+  }
+
+  /* The display cut: Bricolage at its narrowest, heaviest width */
+  .display {
+    font-weight: 800;
+    font-stretch: 75%;
+    letter-spacing: -0.035em;
+  }
+
+  /* A text link with an underline that slides in from the left */
+  .link {
+    background: linear-gradient(currentColor, currentColor) 0 100% / 0 1.5px no-repeat;
+    transition: background-size 0.35s var(--ease-out);
+  }
+
+  .link:hover {
+    background-size: 100% 1.5px;
+  }
+
+  /* Scroll reveal: hidden only once index.html has tagged <html> with .js (hooks/useReveal) */
+  .js [data-reveal] {
+    opacity: 0;
+    translate: 0 18px;
+    transition:
+      opacity 0.6s var(--ease-out),
+      translate 0.8s var(--ease-out);
+    transition-delay: var(--reveal-delay, 0ms);
+  }
+
+  .js [data-reveal].is-visible {
+    opacity: 1;
+    translate: none;
+  }
+
+  /* Dialogs fade and settle in, and fade back out */
+  .modal {
+    opacity: 0;
+    translate: 0 16px;
+    transition:
+      opacity 0.25s var(--ease-out),
+      translate 0.35s var(--ease-out),
+      overlay 0.35s allow-discrete,
+      display 0.35s allow-discrete;
+  }
+
+  .modal[open] {
+    opacity: 1;
+    translate: none;
+  }
+
+  .modal::backdrop {
+    background: rgb(0 0 0 / 0);
+    backdrop-filter: blur(0);
+    transition:
+      background-color 0.3s var(--ease-out),
+      backdrop-filter 0.3s var(--ease-out),
+      overlay 0.3s allow-discrete,
+      display 0.3s allow-discrete;
+  }
+
+  .modal[open]::backdrop {
+    background: rgb(0 0 0 / 0.72);
+    backdrop-filter: blur(6px);
+  }
+
+  @starting-style {
+    .modal[open] {
+      opacity: 0;
+      translate: 0 16px;
+    }
+
+    .modal[open]::backdrop {
+      background: rgb(0 0 0 / 0);
+      backdrop-filter: blur(0);
+    }
+  }
 }
 
-.container {
-  width: 100%;
-  padding-inline: var(--gutter);
+/* ─── Scope (components/Scope.tsx, components/SignalDivider.tsx) ────────── */
+
+/* The graticule fades out toward the screen's edges */
+.scope-graticule {
+  mask-image: radial-gradient(ellipse 75% 70% at 55% 60%, #000 30%, transparent 100%);
 }
 
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-  border: 0;
+/* The divider's travelling pulse glows like the main trace */
+.signal-pulse {
+  filter: drop-shadow(0 0 4px rgb(255 207 90 / 0.65));
 }
 
-/* Small orange "live" dot with a ring that pulses outwards. */
-.pulse-dot {
+/* A warm glow rising from the bottom of the scope screens (hero and contact) */
+.scope-glow {
+  background:
+    radial-gradient(ellipse 55% 50% at 72% 110%, rgb(255 93 115 / 0.16), transparent 70%),
+    radial-gradient(ellipse 40% 40% at 18% 112%, rgb(111 240 208 / 0.07), transparent 70%);
+}
+
+/* Status light beside "Open to full-time roles" and current roles */
+.status-dot {
   position: relative;
   flex-shrink: 0;
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--orange);
+  background: var(--color-ch1);
 }
 
-.pulse-dot::after {
+.status-dot::after {
   content: '';
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  background: var(--orange);
-  animation: pulse 2s var(--ease-out) infinite;
+  background: var(--color-ch1);
+  animation: ping 2s var(--ease-out) infinite;
 }
 
-@keyframes pulse {
+@keyframes ping {
   from {
     opacity: 0.7;
-    transform: scale(1);
+    scale: 1;
   }
 
   to {
     opacity: 0;
-    transform: scale(3.2);
+    scale: 3.2;
+  }
+}
+
+/* Hero entrance: hidden until hooks/useHeroEntrance plays it (JS only, so the page never stays blank) */
+.js:not(.reduced) [data-enter] {
+  opacity: 0;
+  /* Safety net: shown regardless after 3s, in case the script never runs */
+  animation: show 0s 3s forwards;
+}
+
+@keyframes show {
+  to {
+    opacity: 1;
   }
 }
 
@@ -197,104 +297,16 @@ main {
   z-index: 100;
   padding: 10px 16px;
   border-radius: 999px;
-  background: var(--orange);
-  color: var(--green-950);
+  background: var(--color-ink);
+  color: var(--color-space);
   font-weight: 700;
-  transform: translateY(-160%);
-  transition: transform 0.2s var(--ease-out);
+  translate: 0 -160%;
+  transition: translate 0.2s var(--ease-out);
 }
 
 .skip-link:focus {
-  transform: none;
+  translate: none;
 }
-
-/* ─── GSAP-driven elements (lib/gsap.ts) ────────────────────────────────── */
-/* Held back until their animation starts, so the prerendered page doesn't flash */
-.js [data-hero],
-.js [data-split],
-.js [data-scramble],
-.js [data-clip],
-.js [data-rule] {
-  visibility: hidden;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .js [data-hero],
-  .js [data-split],
-  .js [data-scramble],
-  .js [data-clip],
-  .js [data-rule] {
-    visibility: visible;
-  }
-}
-
-/* SplitText's line masks clip at the line box; leave room for descenders */
-.split-line-mask {
-  padding-bottom: 0.18em;
-  margin-bottom: -0.18em;
-}
-
-/* The project cover morphing into and out of its dialog (lib/morph.ts) */
-::view-transition-group(project-media) {
-  overflow: hidden;
-  border-radius: 12px;
-  animation-duration: 0.75s;
-  animation-timing-function: var(--ease-in-out);
-}
-
-::view-transition-old(project-media),
-::view-transition-new(project-media) {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  animation-duration: 0.75s;
-}
-
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 0.45s;
-}
-
-/* ─── Scroll reveal (see hooks/useReveal.ts) ────────────────────────────── */
-.js [data-reveal] {
-  opacity: 0;
-  transform: translateY(24px);
-  transition:
-    opacity 0.9s var(--ease-out),
-    transform 0.9s var(--ease-out);
-  transition-delay: var(--reveal-delay, 0ms);
-}
-
-.js [data-reveal='left'] {
-  transform: translateX(-56px);
-}
-
-.js [data-reveal='right'] {
-  transform: translateX(56px);
-}
-
-.js [data-reveal='zoom'] {
-  transform: scale(0.94);
-}
-
-.js [data-reveal].is-visible {
-  opacity: 1;
-  transform: none;
-}
-
-/* Tags pop in one after another once their card is revealed (TagList sets --n) */
-.js [data-reveal].is-visible [data-chip] {
-  animation: chip-in 0.5s var(--ease-out) both;
-  animation-delay: calc(var(--n, 0) * 35ms + 300ms);
-}
-
-@keyframes chip-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.94);
-  }
-}
-
 
 @media (prefers-reduced-motion: reduce) {
   html {
@@ -303,7 +315,7 @@ main {
 
   .js [data-reveal] {
     opacity: 1;
-    transform: none;
+    translate: none;
   }
 
   *,
@@ -314,5 +326,97 @@ main {
     animation-delay: 0ms !important;
     transition-duration: 0.01ms !important;
     transition-delay: 0ms !important;
+  }
+}
+
+
+/* Content that settles in when it appears, e.g. switching career objective statements */
+.rise {
+  animation: rise 0.6s var(--ease-out) both;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+
+/* The section headings' tile wipe (components/Section.tsx): shown only when scripts run, never for reduced motion */
+.tile-mask {
+  display: none;
+  grid-template-columns: repeat(16, 1fr);
+  grid-template-rows: repeat(4, 1fr);
+}
+
+.js:not(.reduced) .tile-mask {
+  display: grid;
+}
+
+/* The hero's 3D board fades in once three.js has drawn it (components/HeroBoard.tsx) */
+.board-canvas {
+  opacity: 0;
+  transition: opacity 1s var(--ease-out);
+}
+
+.board-canvas.is-ready {
+  opacity: 1;
+}
+
+/* ─── Depth (components/Tilt.tsx, the hero name) ───────────────────────── */
+
+.tilt {
+  position: relative;
+  transform: perspective(1100px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.6s var(--ease-out);
+  will-change: transform;
+}
+
+.tilt.is-tilting {
+  transition: transform 0.12s linear;
+}
+
+.tilt-glare {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgb(255 255 255 / 0.13), transparent 50%);
+  transition: opacity 0.4s var(--ease-out);
+}
+
+.tilt.is-tilting .tilt-glare {
+  opacity: 1;
+}
+
+/* Inner layers that drift against the tilt, so they read as sitting deeper in the card */
+.depth-layer {
+  translate: calc(var(--px, 0) * -14px) calc(var(--py, 0) * -14px);
+  transition: translate 0.6s var(--ease-out);
+}
+
+.tilt.is-tilting .depth-layer {
+  transition: translate 0.12s linear;
+}
+
+/* The hero name, extruded like an arcade title. --ex / --ey (set by the pointer) steer its depth. */
+.extrude {
+  --ex: 1;
+  --ey: 1;
+  text-shadow:
+    calc(var(--ex) * 1px) calc(var(--ey) * 1px) 0 #34343a,
+    calc(var(--ex) * 2px) calc(var(--ey) * 2px) 0 #2a2a2f,
+    calc(var(--ex) * 3px) calc(var(--ey) * 3px) 0 #212125,
+    calc(var(--ex) * 4px) calc(var(--ey) * 4px) 0 #19191c,
+    calc(var(--ex) * 6px) calc(var(--ey) * 6px) 14px rgb(255 207 90 / 0.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tilt,
+  .depth-layer {
+    transform: none;
+    translate: none;
   }
 }

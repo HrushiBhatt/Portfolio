@@ -1,12 +1,14 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
 import { imagetools } from 'vite-imagetools'
 
 export default defineConfig({
-  // three.js is about 530 kB but loads on its own after first paint (components/HeroField.tsx)
-  build: { chunkSizeWarningLimit: 600 },
+  // three.js (about 530 kB) loads on its own chunk after first paint (components/HeroBoard.tsx)
+  build: { chunkSizeWarningLimit: 700 },
   plugins: [
     react(),
+    tailwindcss(),
     // `import photo from './photo.jpg?responsive'` → WebP at up to four widths
     // (never upscaled), with a srcset. See src/lib/picture.ts for the shape.
     imagetools({

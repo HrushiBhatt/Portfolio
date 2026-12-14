@@ -16,7 +16,7 @@ export function useReveal() {
           observer.unobserve(entry.target);
         }
       },
-      { rootMargin: '0px 0px -8% 0px' },
+      { rootMargin: '0px 0px -4% 0px' },
     );
 
     document.querySelectorAll('[data-reveal]').forEach((el) => observer.observe(el));
