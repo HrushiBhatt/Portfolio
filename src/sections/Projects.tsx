@@ -113,14 +113,13 @@ export function Projects() {
           {projects.map((project, i) => (
             <li key={project.slug} data-fx="swing" data-fx-only="world" data-coin={`project-${i}`} className="stage-card @container">
               <div className="stage-frame">
-                <Tilt max={5} className="rounded-[28px]">
-                  <article className="group relative grid overflow-hidden rounded-[28px] bg-panel shadow-[0_40px_80px_-40px_rgb(0_0_0/0.9)] ring-1 ring-ink/10 @min-[640px]:min-h-[min(420px,54svh)] @min-[640px]:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+                <Tilt max={5}>
+                  <article className="group pixel-frame grid overflow-hidden @min-[640px]:min-h-[min(420px,54svh)] @min-[640px]:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
                     {/* On hover, a trace routes itself around the board's edge */}
                     <svg aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 h-full w-full overflow-visible">
                       <rect
                         width="100%"
                         height="100%"
-                        rx="28"
                         pathLength={1}
                         fill="none"
                         strokeWidth={3}
@@ -138,30 +137,27 @@ export function Projects() {
                     </div>
 
                     <div className="flex flex-col p-[clamp(22px,2.6vw,38px)]">
-                      <p className="text-[14px] font-medium text-ink-faint">
-                        {project.category}
-                        {project.timeframe && <span className="block">{project.timeframe}</span>}
+                      <p className="card-meta">
+                        {project.category && <span>{project.category}</span>}
+                        {project.timeframe && <span>{project.timeframe}</span>}
                       </p>
 
-                      <h3 className="display mt-3 text-[clamp(30px,2.8vw,42px)] leading-[0.92]">
+                      <h3 className="display mt-3 text-[clamp(26px,2.3vw,36px)] leading-[1]">
                         {/* The button stretches over the whole plate, so anywhere on it opens the project */}
                         <button
                           type="button"
                           onClick={() => open(project)}
                           aria-haspopup="dialog"
-                          className="text-left after:absolute after:inset-0 after:rounded-[28px] after:content-['']"
+                          className="text-left after:absolute after:inset-0 after:content-['']"
                         >
                           {project.title}
                         </button>
                       </h3>
                       <p className="mt-3 text-[16px] leading-[1.45] text-ink-soft">{project.blurb}</p>
 
-                      <p className="mt-auto flex items-center justify-between gap-4 pt-6 text-[15px] font-semibold">
-                        <span>Read the write-up</span>
-                        <span
-                          aria-hidden="true"
-                          className="grid size-11 shrink-0 place-items-center rounded-full bg-ink text-space transition-[background-color,rotate] duration-300 ease-out group-hover:-rotate-45 group-hover:bg-ch1 group-hover:text-space"
-                        >
+                      <p className="mt-auto flex items-center justify-between gap-4 pt-6 font-pixel text-[17px] font-semibold">
+                        <span className="transition-colors duration-150 group-hover:text-ch1">Read the write-up</span>
+                        <span aria-hidden="true" className="btn btn-icon pointer-events-none">
                           <Icon name="arrowRight" size={18} />
                         </span>
                       </p>

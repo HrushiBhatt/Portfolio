@@ -42,17 +42,17 @@ export function ProjectDialog({ project, onClose }: ProjectDialogProps) {
       onClose={onClose}
       // A click on the dialog element itself (not its content) is a click on the backdrop
       onClick={(e) => e.target === e.currentTarget && ref.current?.close()}
-      className="modal m-auto max-h-[calc(100dvh-32px)] w-[min(860px,calc(100vw-24px))] max-w-none overflow-y-auto overscroll-contain rounded-[28px] border-0 bg-panel p-0 text-ink shadow-[0_40px_120px_-30px_rgb(12_24_40/0.6)] sm:max-h-[calc(100dvh-64px)]"
+      className="modal m-auto max-h-[calc(100dvh-32px)] w-[min(860px,calc(100vw-24px))] max-w-none overflow-y-auto overscroll-contain pixel-dialog p-0 text-ink sm:max-h-[calc(100dvh-64px)]"
     >
       {shown && (
         <article>
-          <div className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-rule bg-panel/90 py-3 pr-3.5 pl-[clamp(20px,4vw,44px)] backdrop-blur-md">
-            <p className="text-[15px] font-medium text-ink-faint">{shown.category}</p>
+          <div className="sticky top-0 z-10 flex items-center justify-between gap-4 bg-[#0c0a16] py-2.5 pr-2.5 pl-[clamp(16px,3.4vw,38px)] shadow-[inset_0_-3px_0_#2a2148]">
+            <p className="font-mono text-[12px] text-ch1">{shown.category || 'Project'}</p>
             <button
               type="button"
               onClick={() => ref.current?.close()}
               aria-label="Close project details"
-              className="grid size-10 place-items-center rounded-full bg-ink/[0.06] transition-colors duration-200 hover:bg-ink hover:text-space"
+              className="btn btn-dark btn-icon"
             >
               <Icon name="close" size={16} />
             </button>
@@ -60,7 +60,7 @@ export function ProjectDialog({ project, onClose }: ProjectDialogProps) {
 
           <ProjectMedia project={shown} sizes="860px" className="aspect-[16/9] sm:aspect-[5/2]" />
 
-          <div className="px-[clamp(20px,4vw,44px)] pt-8 pb-10">
+          <div className="px-[clamp(16px,3.4vw,38px)] pt-8 pb-10">
             <h2 id="project-dialog-title" className="display text-[clamp(36px,5vw,56px)] leading-[0.92]">
               {shown.title}
             </h2>
@@ -89,9 +89,9 @@ export function ProjectDialog({ project, onClose }: ProjectDialogProps) {
               <Block title="Results">
                 <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                   {shown.metrics.map((metric) => (
-                    <div key={metric.label} className="flex flex-col-reverse justify-end gap-1.5 rounded-2xl bg-space px-4 py-3.5">
+                    <div key={metric.label} className="pixel-tile flex flex-col-reverse justify-end gap-1.5 px-4 py-3.5">
                       <dt className="text-[14px] leading-[1.35] text-ink-faint">{metric.label}</dt>
-                      <dd className="text-[21px] leading-[1.1] font-bold tracking-[-0.015em]">{metric.value}</dd>
+                      <dd className="font-pixel text-[22px] leading-[1.1] font-semibold text-ch1">{metric.value}</dd>
                     </div>
                   ))}
                 </dl>
@@ -125,7 +125,7 @@ export function ProjectDialog({ project, onClose }: ProjectDialogProps) {
                         alt={image.alt}
                         loading="lazy"
                         decoding="async"
-                        className="h-auto w-full rounded-2xl bg-white ring-1 ring-rule"
+                        className="h-auto w-full bg-white ring-3 ring-[#050509]"
                       />
                     </a>
                     <figcaption className="mt-2 text-[15px] leading-[1.5] text-ink-faint">{image.caption}</figcaption>
@@ -135,7 +135,7 @@ export function ProjectDialog({ project, onClose }: ProjectDialogProps) {
                   <div className="mb-4 grid grid-cols-2 gap-3">
                     {section.videos.map((video) => (
                       <figure key={video.src}>
-                        <div className="grid aspect-[2/3] place-items-center overflow-hidden rounded-2xl bg-[#141414]">
+                        <div className="grid aspect-[2/3] place-items-center overflow-hidden bg-[#141414] ring-3 ring-[#050509]">
                           <video
                             src={video.src}
                             width={video.width}
@@ -194,7 +194,7 @@ export function ProjectDialog({ project, onClose }: ProjectDialogProps) {
 function Block({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="mt-10 grid gap-4">
-      <h3 className="text-[22px] font-bold tracking-[-0.015em]">{title}</h3>
+      <h3 className="font-pixel text-[24px] font-semibold text-ch1-soft">{title}</h3>
       {children}
     </section>
   );
@@ -217,7 +217,7 @@ function LinkButton({ href, children }: { href: string; children: ReactNode }) {
     <a
       href={href}
       {...linkTarget(href)}
-      className="group inline-flex h-11 items-center gap-2 rounded-full bg-ink px-5 text-[15px] font-semibold text-space transition-colors duration-200 hover:bg-ch2"
+      className="group btn btn-sm"
     >
       {children}
       <Icon

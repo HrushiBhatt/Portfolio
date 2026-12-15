@@ -6,16 +6,19 @@
  * golden hour (a frisbee overhead, the race car on the road) for Leadership, and fireworks over the
  * finish flag for Contact. Neighbouring skies blend as you cross from one section to the next.
  *
- * Layers move at their own depth as the camera travels: stars, the sun or moon, far mountains in
- * fog, nearer mountains, birds, the city, and the ground, where the gold trace runs and the runner
- * goes, hopping a pipe at the start of each section and collecting coins on the way.
+ * Layers move at their own depth as the camera travels, across and up: stars, the sun or moon, far
+ * mountains in fog, nearer mountains, birds, the city, and the ground, where the gold trace runs
+ * and the runner goes, hopping a pipe at the start of each section and collecting the coins laid
+ * along its path. Where the world climbs, the runner goes up a ladder through the clouds (the sky
+ * darkening toward space, a satellite at the top), crosses a cloud bridge, and glides back down
+ * holding the frisbee overhead.
  *
  * All coordinates are in dots (one dot is 3 or 4 CSS pixels).
  */
 import { collectCoin, hasCoin } from './coins';
 import { PALETTE } from './palette';
-import { BIRD, CAR, COIN, drawArt, PIPE, RUN_A, RUN_B, SPRITE_H, SPRITE_W, STAND } from './pixelArt';
-import type { WorldFrame } from './world';
+import { BIRD, CAR, CLIMB, COIN, drawArt, GLIDE, PIPE, RUN_A, RUN_B, SPRITE_H, SPRITE_W, STAND } from './pixelArt';
+import type { Segment, WorldFrame } from './world';
 
 interface Theme {
   /** Sky bands, top to horizon. */
@@ -47,7 +50,9 @@ const THEMES: Theme[] = [
 type RGB = [number, number, number];
 const rgb = (hex: string): RGB => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
 const mixRGB = (a: RGB, b: RGB, t: number): RGB => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-const css = (c: RGB) => `rgb(${c[0] | 0} ${c[1] | 0} ${c[2] | 0})`;
+const hex2 = (v: number) => Math.round(Math.min(Math.max(v, 0), 255)).toString(16).padStart(2, '0');
+/** Colours stay as #rrggbb so blends can be blended again. */
+const css = (c: RGB) => `#${hex2(c[0])}${hex2(c[1])}${hex2(c[2])}`;
 const mix = (a: string, b: string, t: number) => css(mixRGB(rgb(a), rgb(b), t));
 
 const clamp01 = (v: number) => Math.min(Math.max(v, 0), 1);
@@ -83,6 +88,27 @@ interface Particle {
   color: string;
 }
 
+/** The camera's position at distance `s` along the path's straight segments. */
+function pointOn(path: Segment[], s: number) {
+  for (const seg of path) {
+    if (s <= seg.s1) {
+      const t = seg.s1 > seg.s0 ? Math.min(Math.max((s - seg.s0) / (seg.s1 - seg.s0), 0), 1) : 0;
+      return { x: seg.x0 + (seg.x1 - seg.x0) * t, y: seg.y0 + (seg.y1 - seg.y0) * t };
+    }
+  }
+  const lastSeg = path[path.length - 1];
+  return lastSeg ? { x: lastSeg.x1, y: lastSeg.y1 } : { x: s, y: 0 };
+}
+
+/** How far along the path the camera is when it passes track position `x` on the ground. */
+function travelAtX(path: Segment[], x: number, groundY: number) {
+  for (const seg of path) {
+    if (seg.axis !== 'x' || Math.abs(seg.y0 - groundY) > 1) continue;
+    if (x >= Math.min(seg.x0, seg.x1) && x <= Math.max(seg.x0, seg.x1)) return seg.s0 + Math.abs(x - seg.x0);
+  }
+  return x;
+}
+
 export interface WorldScene {
   resize: (width: number, height: number, dot: number) => void;
   draw: (frame: WorldFrame, time: number) => void;
@@ -98,10 +124,16 @@ export function createWorldScene(canvas: HTMLCanvasElement): WorldScene | null {
   let W = 1;
   let H = 1;
   let D = 4;
+  /** The horizon when standing on the ground, and the ground's line on screen now (lower when up high). */
+  let G0 = 1;
   let G = 1;
+  /** How high the camera is, in dots. */
+  let alt = 0;
   let skyKey = '';
   let lastTime = 0;
-  let prevRunner: number | null = null;
+  let prevTravel: number | null = null;
+  let coinKey = '';
+  let coins: { s: number; x: number; a: number; key: string }[] = [];
   let finaleFired = false;
   let lastCamera = 0;
   let stillSince = -1;
@@ -115,20 +147,25 @@ export function createWorldScene(canvas: HTMLCanvasElement): WorldScene | null {
   };
   const art = (rows: string[], x: number, y: number, flip = false) => drawArt(ctx, rows, x, y, flip);
 
-  /** Renders the blended sky into its own canvas; only redone when the blend changes. */
-  const paintSky = (a: Theme, b: Theme, t: number) => {
-    const key = `${THEMES.indexOf(a)}-${THEMES.indexOf(b)}-${Math.round(t * 24)}-${W}-${G}`;
+  /**
+   * Renders the blended sky into its own canvas; only redone when the blend, the horizon or the
+   * height changes. Up high, the horizon sinks and the colours deepen toward space.
+   */
+  const paintSky = (a: Theme, b: Theme, t: number, horizon: number, space: number) => {
+    const q = Math.round(t * 64) / 64;
+    const k = Math.round(space * 64) / 64;
+    const key = `${THEMES.indexOf(a)}-${THEMES.indexOf(b)}-${q}-${W}-${H}-${horizon}-${k}`;
     if (key === skyKey) return;
     skyKey = key;
-    const q = Math.round(t * 24) / 24;
-    const bands = a.sky.map((c, i) => mixRGB(rgb(c), rgb(b.sky[i]), q));
+    const deep = rgb('#02020c');
+    const bands = a.sky.map((c, i) => mixRGB(mixRGB(rgb(c), rgb(b.sky[i]), q), deep, k * (1 - i / (a.sky.length * 1.6))));
     skyCanvas.width = W;
-    skyCanvas.height = G;
-    const image = skyCtx.createImageData(W, G);
+    skyCanvas.height = H;
+    const image = skyCtx.createImageData(W, H);
     const data = new Uint32Array(image.data.buffer);
     const last = bands.length - 1;
-    for (let y = 0; y < G; y++) {
-      const v = (y / Math.max(G - 1, 1)) * last;
+    for (let y = 0; y < H; y++) {
+      const v = Math.min(y / Math.max(horizon - 1, 1), 1) * last;
       const i = Math.min(Math.floor(v), last - 1);
       const f = v - i;
       const lo = bands[i];
@@ -143,13 +180,13 @@ export function createWorldScene(canvas: HTMLCanvasElement): WorldScene | null {
     skyCtx.putImageData(image, 0, 0);
   };
 
-  const drawCelestial = (weights: number[], z: number, time: number) => {
+  const drawCelestial = (weights: number[], z: number) => {
     // Moon: midnight, aurora and the finale
     const moon = weights[0] + weights[3] + weights[5];
     if (moon > 0.02) {
       ctx.globalAlpha = moon;
       const cx = Math.round(W * 0.8);
-      const cy = Math.round(G * 0.22);
+      const cy = Math.round(G0 * 0.22 + alt * 0.04);
       const r = Math.max(7, Math.round(H * 0.045));
       for (let y = -r; y <= r; y++) {
         for (let x = -r; x <= r; x++) {
@@ -176,7 +213,7 @@ export function createWorldScene(canvas: HTMLCanvasElement): WorldScene | null {
     const drawSun = (cx: number, cy: number, r: number, colors: string[], alpha: number) => {
       if (alpha < 0.02) return;
       ctx.globalAlpha = alpha;
-      for (let y = cy - r; y <= Math.min(cy + r, G - 1); y++) {
+      for (let y = cy - r; y <= Math.min(cy + r, Math.round(G0 + alt * 0.3) - 1); y++) {
         const dy = y - cy;
         if (dy > 0 && dy % 5 < Math.min(1 + Math.floor(dy / 6), 3)) continue;
         const half = Math.floor(Math.sqrt(Math.max(r * r - dy * dy, 0)));
@@ -187,19 +224,21 @@ export function createWorldScene(canvas: HTMLCanvasElement): WorldScene | null {
     };
     const rise = clamp01(z - 0.6);
     const r = Math.round(Math.min(H * 0.11, 30));
-    drawSun(Math.round(W * 0.7), Math.round(G + r * 0.4 - rise * r * 1.9), r, ['#fff1b0', '#ffe08f', PALETTE.gold, '#ff9a4d', PALETTE.coral], weights[1]);
-    drawSun(Math.round(W * 0.62), G - Math.round(r * 0.55), Math.round(r * 1.45), ['#fff6d6', '#ffd36e', '#ff9a6b', '#ff5fa2', '#d93cc1'], weights[2]);
-    drawSun(Math.round(W * 0.74), G - Math.round(r * 0.35) + Math.round(Math.sin(time * 0.2) * 1), Math.round(r * 1.25), ['#fff3c4', '#ffe08f', PALETTE.gold, '#ff9a4d'], weights[4]);
+    const horizon = Math.round(G0 + alt * 0.3);
+    drawSun(Math.round(W * 0.7), Math.round(horizon + r * 0.4 - rise * r * 1.9), r, ['#fff1b0', '#ffe08f', PALETTE.gold, '#ff9a4d', PALETTE.coral], weights[1]);
+    drawSun(Math.round(W * 0.62), horizon - Math.round(r * 0.55), Math.round(r * 1.45), ['#fff6d6', '#ffd36e', '#ff9a6b', '#ff5fa2', '#d93cc1'], weights[2]);
+    drawSun(Math.round(W * 0.74), horizon - Math.round(r * 0.35), Math.round(r * 1.25), ['#fff3c4', '#ffe08f', PALETTE.gold, '#ff9a4d'], weights[4]);
   };
 
   const drawStars = (amount: number, time: number, wx: number) => {
     if (amount < 0.03) return;
-    const count = Math.round((W * G) / 260);
-    ctx.globalAlpha = amount;
+    const count = Math.round((W * G0) / 260);
+    ctx.globalAlpha = Math.min(amount, 1);
     for (let i = 0; i < count; i++) {
       const sx = (hash(i, 1) * (W + 40) - wx * 0.02) % (W + 40);
       const x = sx < 0 ? sx + W + 40 : sx;
-      const y = hash(i, 2) * G * 0.72;
+      let y = (hash(i, 2) * G0 * 0.72 + alt * 0.06) % H;
+      if (y < 0) y += H;
       const tw = Math.sin(time * (1 + hash(i, 3) * 2) + i);
       if (tw < -0.4) continue;
       px(x, y, 1, 1, tw > 0.85 && hash(i, 4) > 0.8 ? '#ffffff' : '#d9cdf2');
@@ -210,9 +249,9 @@ export function createWorldScene(canvas: HTMLCanvasElement): WorldScene | null {
   const drawAurora = (amount: number, time: number) => {
     if (amount < 0.03) return;
     const ribbons = [
-      { base: G * 0.24, color: PALETTE.mint, speed: 0.5, len: 26 },
-      { base: G * 0.34, color: '#7cf7a8', speed: -0.35, len: 20 },
-      { base: G * 0.18, color: '#b49cff', speed: 0.28, len: 16 },
+      { base: G0 * 0.24 + alt * 0.12, color: PALETTE.mint, speed: 0.5, len: 26 },
+      { base: G0 * 0.34 + alt * 0.12, color: '#7cf7a8', speed: -0.35, len: 20 },
+      { base: G0 * 0.18 + alt * 0.12, color: '#b49cff', speed: 0.28, len: 16 },
     ];
     ribbons.forEach((ribbon, n) => {
       for (let x = 0; x < W; x += 2) {
@@ -235,7 +274,7 @@ export function createWorldScene(canvas: HTMLCanvasElement): WorldScene | null {
       let x = (hash(i, 7) * span - wx * 0.12 - time * (2 + i * 0.4)) % span;
       if (x < 0) x += span;
       x -= 40;
-      const y = G * (0.12 + hash(i, 8) * 0.38);
+      const y = G0 * (0.12 + hash(i, 8) * 0.38) + alt * 0.3;
       const w = 18 + Math.round(hash(i, 9) * 26);
       px(x, y, w, 2, tint);
       px(x + 4, y - 2, w - 10, 2, tint);
@@ -245,14 +284,15 @@ export function createWorldScene(canvas: HTMLCanvasElement): WorldScene | null {
   };
 
   /** A mountain range: one column per dot, at its own depth. */
-  const drawRange = (wx: number, depth: number, seed: number, base: number, amp: number, color: string, rim: string, snow: string | null) => {
+  const drawRange = (wx: number, depth: number, foot: number, seed: number, base: number, amp: number, color: string, rim: string, snow: string | null) => {
+    if (foot - base - amp > H) return;
     const shift = wx * depth;
     let prev = 0;
     for (let x = 0; x < W; x++) {
       const lx = x + shift;
       const h = base + amp * (noise(lx / 70, seed) * 0.62 + noise(lx / 24, seed + 1) * 0.28 + noise(lx / 7, seed + 2) * 0.1);
-      const top = Math.round(G - h);
-      px(x, top, 1, G - top, color);
+      const top = Math.round(foot - h);
+      px(x, top, 1, H - top, color);
       // Light catches the slopes facing the sun
       if (x > 0 && top < prev) px(x, top, 1, 1, rim);
       if (snow && h > base + amp * 0.72) px(x, top, 1, Math.round((h - base - amp * 0.72) * 0.8) + 1, snow);
@@ -260,12 +300,13 @@ export function createWorldScene(canvas: HTMLCanvasElement): WorldScene | null {
     }
   };
 
-  const drawFog = (color: string, time: number, alpha: number) => {
+  const drawFog = (foot: number, color: string, time: number, alpha: number) => {
+    if (foot - 30 > H) return;
     for (let band = 0; band < 3; band++) {
       ctx.globalAlpha = alpha * (0.22 - band * 0.05);
       for (let x = 0; x < W; x += 3) {
-        const top = G - 14 - band * 5 + Math.sin(x * 0.05 + time * 0.3 + band) * 2;
-        px(x, top, 3, G - top, color);
+        const top = foot - 14 - band * 5 + Math.sin(x * 0.05 + time * 0.3 + band) * 2;
+        px(x, top, 3, foot - top, color);
       }
     }
     ctx.globalAlpha = 1;
@@ -279,7 +320,7 @@ export function createWorldScene(canvas: HTMLCanvasElement): WorldScene | null {
       let fx = (hash(flock, 11) * span - wx * 0.35 - time * (7 + flock * 2)) % span;
       if (fx < 0) fx += span;
       fx -= 60;
-      const fy = G * (0.2 + hash(flock, 12) * 0.25) + Math.sin(time * 0.8 + flock) * 3;
+      const fy = G0 * (0.2 + hash(flock, 12) * 0.25) + alt * 0.5 + Math.sin(time * 0.8 + flock) * 3;
       for (let b = 0; b < 4; b++) {
         const frame = BIRD[Math.floor(time * 5 + b + flock) % 2];
         art(frame, fx + b * 7 + (b % 2) * 2, fy + Math.abs(b - 1.5) * 3);
@@ -293,8 +334,8 @@ export function createWorldScene(canvas: HTMLCanvasElement): WorldScene | null {
     const zone = frame.zones[1];
     if (!zone) return;
     const depth = 0.55;
-    const from = (toWorld(zone.start) - W * 0.25) * depth;
-    const to = (toWorld(zone.start + zone.size) + W * 0.2) * depth + W;
+    const from = (toWorld(zone.x) - W * 0.25) * depth;
+    const to = (toWorld(zone.x + zone.w) + W * 0.2) * depth + W;
     const shift = wx * depth;
     if (to - shift < 0 || from - shift > W) return;
     let x = from;
@@ -329,13 +370,14 @@ export function createWorldScene(canvas: HTMLCanvasElement): WorldScene | null {
     }
   };
 
-  /** Pines along the aurora night. */
+  /** Pines around the aurora climb and the landing. */
   const drawPines = (frame: WorldFrame, wx: number, toWorld: (px: number) => number) => {
     const zone = frame.zones[3];
-    if (!zone) return;
+    const next = frame.zones[4] ?? zone;
+    if (!zone || G > H + 30) return;
     const depth = 0.8;
-    const start = (toWorld(zone.start) - W * 0.5) * depth;
-    const end = (toWorld(zone.start + zone.size) + W * 0.2) * depth + W;
+    const start = (toWorld(zone.x) - W * 0.5) * depth;
+    const end = (toWorld(next.x + next.w) + W * 0.2) * depth + W;
     const shift = wx * depth;
     for (let i = 0, x = start; x < end; i++, x += 9 + hash(i, 31) * 14) {
       const sx = Math.round(x - shift);
@@ -428,10 +470,19 @@ export function createWorldScene(canvas: HTMLCanvasElement): WorldScene | null {
       const dt = lastTime ? Math.min(time - lastTime, 0.05) : 0;
       lastTime = time;
       const world = frame.mode === 'world';
-      G = Math.round(H * (world ? 0.84 : 0.9));
       // The world's horizontal position, in dots (stacked pages travel a little slower)
-      const toWorld = (p: number) => (p * (world ? 1 : 0.6)) / D;
-      const wx = toWorld(frame.camera);
+      const scale = world ? 1 : 0.6;
+      const toWorld = (p: number) => (p * scale) / D;
+      const wx = toWorld(frame.camera.x);
+      alt = frame.altitude / D;
+      G0 = Math.round(H * (world ? 0.84 : 0.9));
+      G = Math.round(G0 + alt);
+      /** A height above the ground, in dots, to a line on screen. */
+      const yAt = (a: number) => G0 + alt - a;
+      // The ground's camera height on the track (sideways layout only; stacked pages stay on the ground)
+      const groundY = world ? frame.altitude + frame.camera.y : 0;
+      const R = Math.round(W * (world ? 0.2 : 0.14));
+      const top = frame.path.reduce((m, seg) => Math.max(m, (groundY - seg.y0) / D, (groundY - seg.y1) / D), 0);
 
       // How much of each zone's sky is showing: each holds until late in its zone, then hands over
       const last = THEMES.length - 1;
@@ -442,45 +493,123 @@ export function createWorldScene(canvas: HTMLCanvasElement): WorldScene | null {
       const a = THEMES[i];
       const b = THEMES[Math.min(i + 1, last)];
       const blend = (key: 'far' | 'near' | 'fog' | 'rim' | 'ground') => mix(a[key], b[key], t);
+      const space = top > 0 ? smooth(0, top * 1.1, alt) * 0.7 : 0;
 
-      paintSky(a, b, t);
+      paintSky(a, b, t, Math.round(G0 + alt * 0.3), space);
       ctx.drawImage(skyCanvas, 0, 0);
-      drawStars(a.stars * (1 - t) + b.stars * t, time, wx);
+      drawStars(a.stars * (1 - t) + b.stars * t + space * 1.2, time, wx);
       drawAurora(weights[3], time);
-      drawCelestial(weights, frame.zone, time);
+      drawCelestial(weights, frame.zone);
       drawClouds(weights[1] + weights[4], wx, time, weights[4] > weights[1] ? '#ffd0a0' : '#ffb3a0');
       drawBirds(weights[1] + weights[4] + weights[2] * 0.6, wx, time);
 
-      // Mountains in fog, far then near
+      // A satellite parked above the top of the climb, light blinking
+      if (top > 20) {
+        const sy = yAt(top + H * 0.42);
+        if (sy > -10 && sy < H) {
+          const sx = Math.round(W * 0.68 + Math.sin(time * 0.25) * 18);
+          px(sx - 9, sy, 7, 3, PALETTE.mintDim);
+          px(sx + 5, sy, 7, 3, PALETTE.mintDim);
+          for (let c = 0; c < 7; c += 2) {
+            px(sx - 9 + c, sy, 1, 3, PALETTE.mint);
+            px(sx + 5 + c, sy, 1, 3, PALETTE.mint);
+          }
+          px(sx - 2, sy - 1, 5, 5, PALETTE.gold);
+          px(sx, sy - 4, 1, 3, '#d7d9de');
+          if (Math.sin(time * 4) > 0) px(sx, sy - 5, 1, 1, PALETTE.coral);
+        }
+      }
+
+      // Mountains in fog, far then near; they sink more slowly than the ground as you climb
       const snow = weights[3] > 0.3 ? '#cfeee8' : null;
-      drawRange(wx, 0.12, 3, G * 0.12, G * 0.32, blend('far'), blend('rim'), snow);
-      drawFog(blend('fog'), time, 1);
-      drawRange(wx, 0.28, 9, G * 0.04, G * 0.18, blend('near'), mix(blend('rim'), blend('near'), 0.5), null);
-      drawFog(blend('fog'), time + 3, 0.6);
+      const farFoot = G0 + alt * 0.35;
+      const nearFoot = G0 + alt * 0.6;
+      drawRange(wx, 0.12, farFoot, 3, G0 * 0.12, G0 * 0.32, blend('far'), blend('rim'), snow);
+      drawFog(farFoot, blend('fog'), time, 1);
+      drawRange(wx, 0.28, nearFoot, 9, G0 * 0.04, G0 * 0.18, blend('near'), mix(blend('rim'), blend('near'), 0.5), null);
+      drawFog(nearFoot, blend('fog'), time + 3, 0.6);
+
+      // Clouds to climb through: they only gather above the ground
+      if (top > 0 && alt > 1) {
+        const tint = mix(blend('fog'), '#ffffff', 0.6);
+        ctx.globalAlpha = smooth(1, 30, alt) * 0.4;
+        for (let k = 0; k < Math.ceil(top / 34) + 4; k++) {
+          const ca = 34 + k * 34 + hash(k, 41) * 12;
+          const depth = k % 2 ? 0.75 : 1.15;
+          const cy = G0 - (ca - alt) * depth;
+          if (cy < -8 || cy > H + 8) continue;
+          const w = 16 + Math.round(hash(k, 42) * 22);
+          const cx = ((hash(k, 43) * (W + 60) - time * (1.5 + (k % 3)) - wx * 0.2) % (W + 60) + W + 60) % (W + 60) - 30;
+          px(cx, cy, w, 3, tint);
+          px(cx + 4, cy - 2, w - 9, 2, tint);
+          px(cx + 9, cy - 4, Math.max(w - 20, 4), 2, tint);
+        }
+        ctx.globalAlpha = 1;
+      }
 
       drawCity(frame, wx, time, toWorld);
       drawPines(frame, wx, toWorld);
 
-      // The ground, and the trace along it
-      px(0, G, W, H - G, blend('ground'));
-      drawGrid(weights[2], wx);
-      for (let x = 0; x < W; x++) if ((Math.floor(x + wx) % 4) === 0) px(x, G + 2, 1, (Math.floor(x + wx) % 16) === 0 ? 3 : 1, PALETTE.tick);
-
-      // Pipes at the start of each section, coins along the way
-      const pipes = frame.zones.slice(1).map((zone) => Math.round(toWorld(zone.start) - W * 0.08));
+      // The ground, and the trace along it (out of sight below when up high)
+      const pipes = frame.zones
+        .slice(1)
+        .filter((zone) => zone.entryAltitude < 1)
+        .map((zone) => Math.round(toWorld(zone.x) - W * 0.08));
       const PIPE_H = PIPE.length;
-      let traceY = G;
-      for (let x = 0; x < W; x++) {
-        const at = x + wx;
-        const onPipe = pipes.some((p) => at >= p && at < p + 12);
-        const y = onPipe ? G - PIPE_H : G;
-        if (y !== traceY) px(x, Math.min(y, traceY), 1, Math.abs(y - traceY) + 1, PALETTE.gold);
-        px(x, y, 1, 1, PALETTE.gold);
-        traceY = y;
+      if (G < H + PIPE_H) {
+        px(0, G, W, H - G, blend('ground'));
+        if (G < H) drawGrid(weights[2], wx);
+        for (let x = 0; x < W; x++) if (Math.floor(x + wx) % 4 === 0) px(x, G + 2, 1, Math.floor(x + wx) % 16 === 0 ? 3 : 1, PALETTE.tick);
+        let traceY = G;
+        for (let x = 0; x < W; x++) {
+          const at = x + wx;
+          const onPipe = pipes.some((p) => at >= p && at < p + 12);
+          const y = onPipe ? G - PIPE_H : G;
+          if (y !== traceY) px(x, Math.min(y, traceY), 1, Math.abs(y - traceY) + 1, PALETTE.gold);
+          px(x, y, 1, 1, PALETTE.gold);
+          traceY = y;
+        }
+        for (const p of pipes) {
+          const sx = p - wx;
+          if (sx > -14 && sx < W + 2) art(PIPE, sx, G - PIPE_H + 1);
+        }
       }
-      for (const p of pipes) {
-        const sx = p - wx;
-        if (sx > -14 && sx < W + 2) art(PIPE, sx, G - PIPE_H + 1);
+
+      // The climb: a ladder of gold trace up the side of each rising section
+      for (const zone of frame.zones) {
+        if (zone.axis !== 'up') continue;
+        const lx = Math.round(toWorld(zone.x) + R) - wx;
+        if (lx < -12 || lx > W + 12) continue;
+        const height = zone.entryAltitude / D + (zone.h - frame.height) / D;
+        const y0 = Math.max(yAt(height + 4), -2);
+        const y1 = Math.min(yAt(zone.entryAltitude / D), H + 2);
+        px(lx - 2, y0, 1, y1 - y0, PALETTE.gold);
+        px(lx + 9, y0, 1, y1 - y0, PALETTE.gold);
+        for (let a2 = Math.ceil((alt - (y1 - G0)) / 4) * 4; yAt(a2) > y0; a2 += 4) px(lx - 1, yAt(a2), 10, 1, PALETTE.goldDim);
+      }
+
+      // Bridges: where the path runs sideways up in the sky, a trace across a bank of cloud
+      for (const seg of frame.path) {
+        if (seg.axis !== 'x') continue;
+        const ba = (groundY - seg.y0) / D;
+        if (ba < 4) continue;
+        const by = yAt(ba);
+        if (by < -6 || by > H + 12) continue;
+        const x0 = Math.round(toWorld(seg.x0) + R - 10 - wx);
+        const x1 = Math.round(toWorld(seg.x1) + R + 18 - wx);
+        const puff = mix(blend('fog'), '#ffffff', 0.7);
+        // Soft cloud puffs under the span, a gold trace on top, and a post at each end
+        ctx.globalAlpha = 0.32;
+        for (let x = x0 - 6; x < x1 + 6; x += 9) {
+          const h = 2 + Math.round(hash(Math.round(x + wx), 51) * 4);
+          px(x, by + 2, 10, h, puff);
+          px(x + 2, by + 2 + h, 6, 2, puff);
+        }
+        ctx.globalAlpha = 1;
+        px(x0, by, x1 - x0, 1, PALETTE.gold);
+        px(x0, by + 1, x1 - x0, 1, PALETTE.goldDim);
+        px(x0, by - 4, 1, 4, PALETTE.gold);
+        px(x1 - 1, by - 4, 1, 4, PALETTE.gold);
       }
 
       // Golden hour: a frisbee floats across the sky; the race car speeds along the road
@@ -488,15 +617,15 @@ export function createWorldScene(canvas: HTMLCanvasElement): WorldScene | null {
         ctx.globalAlpha = weights[4];
         const k = (time % 6) / 6;
         const fx = W * (1.05 - k * 1.15);
-        const fy = G * (0.5 - Math.sin(k * Math.PI) * 0.32);
+        const fy = G0 * (0.5 - Math.sin(k * Math.PI) * 0.32) + alt * 0.4;
         const spin = Math.floor(time * 10) % 2;
         px(fx - 3, fy, 7, 1, '#f4f4f5');
         px(fx - 2, fy - 1, 5, 1, spin ? '#f4f4f5' : PALETTE.mint);
         px(fx - 1, fy + 1, 3, 1, '#c8c8d0');
         const zone = frame.zones[4];
-        if (zone) {
+        if (zone && G < H) {
           const span = W + 60;
-          let cx = (toWorld(zone.start) + W - time * 32 - wx) % span;
+          let cx = (toWorld(zone.x) + W - time * 32 - wx) % span;
           if (cx < 0) cx += span;
           cx -= 30;
           art(CAR, cx, G - CAR.length + 1);
@@ -506,19 +635,20 @@ export function createWorldScene(canvas: HTMLCanvasElement): WorldScene | null {
       }
 
       // The finish: a flag and a little castle at the very end of the world
-      const end = toWorld(frame.length) + W;
+      const lastZone = frame.zones[frame.zones.length - 1];
+      const end = world && lastZone ? toWorld(lastZone.x + lastZone.w) : toWorld(frame.length) + W;
       const flagX = Math.round(end - W * 0.2);
       const castleX = Math.round(end - W * 0.11);
       const arrive = smooth(end - W * 2, end - W, wx + W);
       const flagSX = flagX - wx;
-      if (flagSX < W + 20) {
-        const poleH = Math.round(G * 0.42);
+      if (flagSX < W + 20 && G < H + 40) {
+        const poleH = Math.round(G0 * 0.42);
         px(flagSX, G - poleH, 1, poleH, '#d7d9de');
         px(flagSX - 1, G - poleH - 2, 3, 2, PALETTE.gold);
         const flagY = Math.round(G - 6 - (poleH - 10) * arrive);
         for (let r = 0; r < 6; r++) px(flagSX + 1, flagY + r, 8 - Math.abs(r - 2.5) * 1.4, 1, r < 3 ? PALETTE.coral : PALETTE.coralDark);
         const cs = castleX - wx;
-        const ch = Math.round(G * 0.16);
+        const ch = Math.round(G0 * 0.16);
         px(cs, G - ch, 30, ch, '#2a1447');
         for (let c = 0; c < 30; c += 6) px(cs + c, G - ch - 3, 3, 3, '#2a1447');
         px(cs + 11, G - 10, 8, 10, '#050509');
@@ -528,53 +658,82 @@ export function createWorldScene(canvas: HTMLCanvasElement): WorldScene | null {
       updateFireworks(weights[5], time, dt, arrive > 0.97 && world);
 
       // The runner, near the left of the screen; at the end of the world it walks on to the flag
-      let runnerSX = Math.round(W * (world ? 0.2 : 0.14));
+      let runnerSX = R;
       if (flagSX < W) runnerSX = Math.round(runnerSX + (flagSX - 10 - runnerSX) * arrive);
       const runnerX = wx + runnerSX;
       let lift = 0;
-      for (const p of pipes) {
-        const dx = runnerX + SPRITE_W / 2 - (p + 6);
-        if (Math.abs(dx) < 18) lift = Math.max(lift, (PIPE_H + 5) * (1 - (dx / 18) ** 2));
+      if (alt < 0.5) {
+        for (const p of pipes) {
+          const dx = runnerX + SPRITE_W / 2 - (p + 6);
+          if (Math.abs(dx) < 18) lift = Math.max(lift, (PIPE_H + 5) * (1 - (dx / 18) ** 2));
+        }
       }
 
-      // Coins: a row along the way, and an arc over every pipe
-      const coins: { x: number; y: number; key: string }[] = [];
-      for (let x = 90, n = 0; x < end - W * 0.4; x += 64, n++) {
-        if (pipes.some((p) => Math.abs(x - p - 6) < 26)) continue;
-        coins.push({ x, y: G - 15, key: `w-${n}` });
+      // Coins laid along the runner's path (up ladders and down glides too), and arcs over pipes
+      const key = `${frame.version}-${frame.length}-${W}-${D}`;
+      if (key !== coinKey) {
+        coinKey = key;
+        coins = [];
+        const step = 64 * D;
+        for (let s2 = 90 * D, n = 0; s2 < frame.length - W * 0.4 * D; s2 += step / scale, n++) {
+          const p = pointOn(frame.path, s2);
+          const cx = toWorld(p.x) + R + 3;
+          const ca = (groundY - p.y) / D;
+          if (ca < 1 && pipes.some((pp) => Math.abs(cx - pp - 6) < 26)) continue;
+          coins.push({ s: s2, x: cx, a: ca, key: `w-${n}` });
+        }
+        pipes.forEach((p, n) =>
+          [-8, 0, 8].forEach((o, m) => {
+            const cx = p + 6 + o;
+            coins.push({ s: travelAtX(frame.path, ((cx - R - 3) * D) / scale, groundY), x: cx, a: PIPE_H - 3 + (m === 1 ? 4 : 0), key: `p-${n}-${m}` });
+          }),
+        );
       }
-      pipes.forEach((p, n) => [-8, 0, 8].forEach((o, m) => coins.push({ x: p + 6 + o, y: G - PIPE_H - 12 - (m === 1 ? 4 : 0), key: `p-${n}-${m}` })));
       for (const coin of coins) {
-        if (prevRunner !== null && runnerX > prevRunner && coin.x > prevRunner + 2 && coin.x <= runnerX + 6 && runnerX - prevRunner < W) {
-          if (frame.mode !== 'still' && collectCoin(coin.key)) sparkles.push({ x: coin.x, y: coin.y, born: time });
+        if (prevTravel !== null && frame.travel > prevTravel && coin.s > prevTravel && coin.s <= frame.travel + 4 * D && frame.mode !== 'still') {
+          if (collectCoin(coin.key)) sparkles.push({ x: coin.x, y: coin.a, born: time });
         }
         if (hasCoin(coin.key)) continue;
         const sx = coin.x - wx;
-        if (sx < -6 || sx > W + 6) continue;
-        const c = COIN[[0, 1, 2, 1][Math.floor(time * 6 + coin.x) % 4]];
-        art(c, sx - Math.floor(c[0].length / 2), coin.y + Math.round(Math.sin(time * 2 + coin.x) * 1.2));
+        const sy = yAt(coin.a) - 15;
+        if (sx < -6 || sx > W + 6 || sy < -8 || sy > H + 8) continue;
+        const c = COIN[[0, 1, 2, 1][Math.floor(time * 6 + coin.x + coin.a) % 4]];
+        art(c, sx - Math.floor(c[0].length / 2), sy + Math.round(Math.sin(time * 2 + coin.x) * 1.2));
       }
-      prevRunner = runnerX;
+      prevTravel = frame.travel;
 
-      for (let s = sparkles.length - 1; s >= 0; s--) {
-        const age = time - sparkles[s].born;
+      for (let k = sparkles.length - 1; k >= 0; k--) {
+        const age = time - sparkles[k].born;
         if (age > 0.5) {
-          sparkles.splice(s, 1);
+          sparkles.splice(k, 1);
           continue;
         }
         const r = 2 + age * 14;
-        const sx = sparkles[s].x - wx;
+        const sx = sparkles[k].x - wx;
+        const sy = yAt(sparkles[k].y) - 13;
         ctx.globalAlpha = 1 - age / 0.5;
-        for (let k = 0; k < 4; k++) px(sx + Math.cos(k * Math.PI / 2) * r, sparkles[s].y + Math.sin(k * Math.PI / 2) * r, 1, 1, PALETTE.gold);
+        for (let q = 0; q < 4; q++) px(sx + Math.cos((q * Math.PI) / 2) * r, sy + Math.sin((q * Math.PI) / 2) * r, 1, 1, PALETTE.gold);
         ctx.globalAlpha = 1;
       }
 
-      // Runs while the camera moves, stands once it stops
-      if (frame.mode !== 'still' && Math.abs(frame.camera - lastCamera) > 0.2) stillSince = time;
-      lastCamera = frame.camera;
+      // Runs while the camera moves, stands once it stops; climbs ladders and glides on the disc
+      if (frame.mode !== 'still' && Math.abs(frame.travel - lastCamera) > 0.2) stillSince = time;
+      lastCamera = frame.travel;
       const running = time - stillSince < 0.12;
-      const sprite = running ? (Math.floor(runnerX / 3) % 2 ? RUN_A : RUN_B) : STAND;
-      art(sprite, runnerSX, G - SPRITE_H - Math.round(lift) + 1, frame.dir < 0);
+      const ry = G0 - SPRITE_H - Math.round(lift) + 1;
+      if (frame.motion === 'up') {
+        art(CLIMB, runnerSX, ry, running && Math.floor(frame.travel / (D * 5)) % 2 === 1);
+      } else if (frame.motion === 'down') {
+        const sway = Math.round(Math.sin(time * 2.2) * 1);
+        art(GLIDE, runnerSX + sway, ry);
+        px(runnerSX - 3 + sway, ry - 3, 14, 2, '#f4f4f5');
+        px(runnerSX - 1 + sway, ry - 4, 10, 1, '#f4f4f5');
+        px(runnerSX + 2 + sway, ry - 4, 4, 1, PALETTE.mint);
+        px(runnerSX - 2 + sway, ry - 1, 12, 1, '#c8c8d0');
+      } else {
+        const sprite = running ? (Math.floor(runnerX / 3) % 2 ? RUN_A : RUN_B) : STAND;
+        art(sprite, runnerSX, ry, frame.dir < 0);
+      }
     },
   };
 }

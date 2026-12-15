@@ -38,7 +38,7 @@ export function HeroBoard({ className = '' }: { className?: string }) {
       let away = 0;
       const unsubscribe = onWorldFrame((frame) => {
         const span = frame.mode === 'world' ? frame.width : frame.height;
-        away = Math.min(Math.max(frame.camera / span, 0), 1);
+        away = Math.min(Math.max(frame.travel / span, 0), 1);
       });
       const draw = () => scene.render(time, pointer, away, state.enter);
       const loop = (now: number) => {

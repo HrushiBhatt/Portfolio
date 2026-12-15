@@ -46,7 +46,9 @@
   --color-coral: #ff5d73;
 
   --font-sans: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --font-mono: 'Silkscreen', 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  /* The game's type: pixel letters for headings, titles, buttons and the nav (body text stays in --font-sans) */
+  --font-pixel: 'Pixelify Sans Variable', 'Pixelify Sans', ui-sans-serif, system-ui, sans-serif;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -144,9 +146,8 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-ch1);
+    outline: 3px solid var(--color-ch1);
     outline-offset: 3px;
-    border-radius: 4px;
   }
 }
 
@@ -165,9 +166,9 @@ html:has(dialog[open]) {
 
   /* The display cut: Bricolage at its narrowest, heaviest width */
   .display {
-    font-weight: 800;
-    font-stretch: 75%;
-    letter-spacing: -0.035em;
+    font-family: var(--font-pixel);
+    font-weight: 700;
+    letter-spacing: 0;
   }
 
   /* A text link with an underline that slides in from the left */
@@ -244,8 +245,19 @@ html:has(dialog[open]) {
   flex-shrink: 0;
   width: 8px;
   height: 8px;
-  border-radius: 50%;
   background: var(--color-ch1);
+  box-shadow: 0 0 0 2px #050509;
+  animation: blink-step 1.4s steps(1) infinite;
+}
+
+@keyframes blink-step {
+  60% {
+    background: var(--color-ch1-soft);
+  }
+
+  80% {
+    background: #7a5a1e;
+  }
 }
 
 .status-dot::after {
@@ -288,9 +300,11 @@ html:has(dialog[open]) {
   left: 12px;
   z-index: 100;
   padding: 10px 16px;
-  border-radius: 999px;
-  background: var(--color-ink);
+  clip-path: var(--notch);
+  background: var(--color-ch1);
+  box-shadow: inset 0 0 0 3px #050509;
   color: var(--color-space);
+  font-family: var(--font-pixel);
   font-weight: 700;
   translate: 0 -160%;
   transition: translate 0.2s var(--ease-out);
@@ -381,12 +395,12 @@ html:has(dialog[open]) {
 .extrude {
   --ex: 1;
   --ey: 1;
+  /* An arcade title: stepped pixel extrusion, gold edge first */
   text-shadow:
-    calc(var(--ex) * 1px) calc(var(--ey) * 1px) 0 #34343a,
-    calc(var(--ex) * 2px) calc(var(--ey) * 2px) 0 #2a2a2f,
-    calc(var(--ex) * 3px) calc(var(--ey) * 3px) 0 #212125,
-    calc(var(--ex) * 4px) calc(var(--ey) * 4px) 0 #19191c,
-    calc(var(--ex) * 6px) calc(var(--ey) * 6px) 14px rgb(255 207 90 / 0.12);
+    calc(var(--ex) * 3px) calc(var(--ey) * 3px) 0 #c9902e,
+    calc(var(--ex) * 6px) calc(var(--ey) * 6px) 0 #5b2a63,
+    calc(var(--ex) * 9px) calc(var(--ey) * 9px) 0 #2b1442,
+    calc(var(--ex) * 12px) calc(var(--ey) * 12px) 0 #12091f;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -411,7 +425,10 @@ html:has(dialog[open]) {
 }
 
 .nav-trail {
+  right: 0;
   height: 2px;
+  transform: scaleX(0);
+  transform-origin: left center;
   background: linear-gradient(90deg, transparent, var(--color-ch1) 40%);
   box-shadow: 0 0 8px rgb(255 207 90 / 0.5);
 }
@@ -435,13 +452,63 @@ html:has(dialog[open]) {
   }
 }
 
+/* Dialogs: the same framed box, larger */
+.pixel-dialog {
+  border: 9px solid transparent;
+  border-image: var(--frame-flat) 9 fill / 9px stretch;
+  background: transparent;
+}
+
+/* A small notched tile, e.g. a project's numbers */
+.pixel-tile {
+  clip-path: var(--notch);
+  background: rgb(255 255 255 / 0.04);
+  box-shadow: inset 0 0 0 2px rgb(201 182 255 / 0.2);
+}
+
+/* The nav's links, as a game menu: the current one lit gold with a blinking cursor */
+.nav-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 12px;
+  font-family: var(--font-pixel);
+  font-size: 17px;
+  font-weight: 500;
+  opacity: 0.78;
+  transition: opacity 0.15s, color 0.15s;
+}
+
+.nav-link:hover {
+  opacity: 1;
+  color: var(--color-ch1-soft);
+}
+
+.nav-link[aria-current='true'] {
+  opacity: 1;
+  color: var(--color-ch1);
+}
+
+.nav-link[aria-current='true']::before {
+  content: '▸';
+  position: absolute;
+  left: -2px;
+  animation: cursor-blink 1s steps(1) infinite;
+}
+
+@keyframes cursor-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
 /* HUD beside the name: coins and score */
 .hud {
   display: inline-flex;
   align-items: center;
   gap: 14px;
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: 12px;
   color: var(--color-ch1);
 }
 
@@ -457,6 +524,22 @@ html:has(dialog[open]) {
     translate: 0 -5px;
     scale: 1.25;
   }
+}
+
+/* ─── Pixel UI kit: frames and notches shared by cards, buttons and chips ─ */
+
+:root {
+  /*
+   * 3px game pixels: a notched black outline, a two-tone bevelled edge (light top left, shade
+   * bottom right), the fill, and a hard shadow two pixels down and right, all in one 9-slice
+   * border image (so the shadow costs nothing as cards move). --frame-flat has no shadow.
+   */
+  --frame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='33' height='33' shape-rendering='crispEdges'%3E%3Cpath fill='%23040210' fill-opacity='.6' d='M9 6h21v3h3v21h-3v3H9v-3H6V9h3z'/%3E%3Cpath fill='%23050509' d='M3 0h21v3H3zM0 3h3v21H0zM24 3h3v21h-3zM3 24h21v3H3z'/%3E%3Cpath fill='%23a796dc' d='M3 3h21v3H3zM3 6h3v15H3z'/%3E%3Cpath fill='%23463873' d='M21 6h3v18h-3zM3 21h18v3H3z'/%3E%3Cpath fill='%230c0a16' fill-opacity='.96' d='M6 6h15v15H6z'/%3E%3C/svg%3E");
+  --frame-gold: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='33' height='33' shape-rendering='crispEdges'%3E%3Cpath fill='%23040210' fill-opacity='.6' d='M9 6h21v3h3v21h-3v3H9v-3H6V9h3z'/%3E%3Cpath fill='%23050509' d='M3 0h21v3H3zM0 3h3v21H0zM24 3h3v21h-3zM3 24h21v3H3z'/%3E%3Cpath fill='%23ffe08f' d='M3 3h21v3H3zM3 6h3v15H3z'/%3E%3Cpath fill='%23b07a24' d='M21 6h3v18h-3zM3 21h18v3H3z'/%3E%3Cpath fill='%230c0a16' fill-opacity='.96' d='M6 6h15v15H6z'/%3E%3C/svg%3E");
+  --frame-flat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='27' height='27' shape-rendering='crispEdges'%3E%3Cpath fill='%23050509' d='M3 0h21v3H3zM0 3h3v21H0zM24 3h3v21h-3zM3 24h21v3H3z'/%3E%3Cpath fill='%23a796dc' d='M3 3h21v3H3zM3 6h3v15H3z'/%3E%3Cpath fill='%23463873' d='M21 6h3v18h-3zM3 21h18v3H3z'/%3E%3Cpath fill='%230c0a16' fill-opacity='.95' d='M6 6h15v15H6z'/%3E%3C/svg%3E");
+  /* One game pixel cut from each corner */
+  --notch: polygon(0 3px, 3px 3px, 3px 0, calc(100% - 3px) 0, calc(100% - 3px) 3px, 100% 3px, 100% calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), calc(100% - 3px) 100%, 3px 100%, 3px calc(100% - 3px), 0 calc(100% - 3px));
+  --notch-sm: polygon(0 2px, 2px 2px, 2px 0, calc(100% - 2px) 0, calc(100% - 2px) 2px, 100% 2px, 100% calc(100% - 2px), calc(100% - 2px) calc(100% - 2px), calc(100% - 2px) 100%, 2px 100%, 2px calc(100% - 2px), 0 calc(100% - 2px));
 }
 
 /* ─── The world (components/World.tsx, lib/world.ts, lib/worldScene.ts) ── */
@@ -511,20 +594,23 @@ html:has(dialog[open]) {
 
 .zone-tag {
   font-family: var(--font-mono);
-  font-size: 13px;
-  letter-spacing: 0.14em;
+  font-size: 14px;
+  letter-spacing: 0.08em;
   color: var(--color-ch1);
   text-shadow: 0 2px 0 rgb(0 0 0 / 0.4);
 }
 
 .zone-title {
   margin-top: 6px;
-  font-size: clamp(64px, 15vw, 150px);
-  line-height: 0.86;
+  font-size: clamp(52px, 13vw, 104px);
+  line-height: 0.95;
+  white-space: nowrap;
   color: var(--color-ink);
+  /* Stepped pixel extrusion, like an arcade title card */
   text-shadow:
-    3px 3px 0 rgb(20 8 40 / 0.55),
-    6px 6px 0 rgb(20 8 40 / 0.3);
+    4px 4px 0 #c9902e,
+    8px 8px 0 #3a1a63,
+    12px 12px 0 rgb(8 4 18 / 0.85);
 }
 
 .zone-lede {
@@ -604,17 +690,215 @@ html:has(dialog[open]) {
   }
 }
 
-/* Panels: the dark cards that carry the reading over the bright skies */
+/*
+ * Cards: the dark panels that carry the reading over the bright skies. Every information card
+ * shares one structure: a mono meta line (dates), a title, the organisation, a list, a callout,
+ * and a footer pinned to the bottom.
+ */
 @layer components {
-  .panel {
+  /* A game dialog box: notched corners, a black outline, a bevelled edge, and a hard pixel shadow */
+  .panel,
+  .pixel-frame {
     position: relative;
-    border-radius: 26px;
-    padding: clamp(22px, 2.3vw, 32px);
-    background: rgb(12 10 22 / 0.92);
-    box-shadow:
-      inset 0 0 0 1px rgb(255 255 255 / 0.09),
-      0 50px 90px -50px rgb(0 0 0 / 0.9);
+    border-style: solid;
+    border-color: transparent;
+    border-width: 9px 15px 15px 9px;
+    border-image: var(--frame) 9 15 15 9 fill / 9px 15px 15px 9px stretch;
   }
+
+  .panel {
+    display: flex;
+    flex-direction: column;
+    padding: clamp(16px, 1.5vw, 22px);
+  }
+
+  .panel.is-current,
+  .frame-gold {
+    border-image-source: var(--frame-gold);
+  }
+
+  .card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.4;
+    letter-spacing: 0.02em;
+    color: var(--color-ink-faint);
+  }
+
+  .card-meta:empty {
+    display: none;
+  }
+
+  .card-title {
+    margin-top: 10px;
+    font-family: var(--font-pixel);
+    font-size: clamp(21px, 1.7vw, 25px);
+    font-weight: 600;
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+
+  .card-org {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    margin-top: 6px;
+    font-size: 15px;
+  }
+
+  .card-list {
+    display: grid;
+    gap: 7px;
+    margin-top: 16px;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--color-ink-soft);
+  }
+
+  .card-list > li {
+    position: relative;
+    padding-left: 16px;
+  }
+
+  .card-list > li::before {
+    content: '';
+    position: absolute;
+    top: 0.62em;
+    left: 0;
+    width: 5px;
+    height: 5px;
+    border-radius: 1px;
+    background: rgb(244 244 245 / 0.35);
+  }
+
+  .card-callout {
+    margin-top: 16px;
+    padding: 8px 12px;
+    background: rgb(255 207 90 / 0.08);
+    box-shadow: inset 3px 0 0 var(--color-ch1);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.45;
+  }
+
+  .card-foot {
+    margin-top: auto;
+    padding-top: 18px;
+  }
+
+  /* Buttons: square with notched corners, an outline, and a bevel that presses in */
+  .btn {
+    --btn-bg: var(--color-ch1);
+    --btn-fg: #0a0a0b;
+    --btn-hi: rgb(255 255 255 / 0.5);
+    --btn-lo: rgb(0 0 0 / 0.3);
+    --btn-edge: #050509;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    height: 50px;
+    padding: 0 22px 2px;
+    font-family: var(--font-pixel);
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--btn-fg);
+    background: var(--btn-bg);
+    clip-path: var(--notch);
+    box-shadow:
+      inset 0 0 0 3px var(--btn-edge),
+      inset 3px 3px 0 3px var(--btn-hi),
+      inset -3px -3px 0 3px var(--btn-lo);
+    transition:
+      translate 0.12s steps(2),
+      background-color 0.12s;
+  }
+
+  .btn:hover {
+    --btn-bg: var(--color-ch1-soft);
+    translate: 0 -3px;
+  }
+
+  .btn:active {
+    translate: 0 2px;
+    box-shadow:
+      inset 0 0 0 3px var(--btn-edge),
+      inset 3px 3px 0 3px var(--btn-lo);
+  }
+
+  .btn:focus-visible {
+    outline: none;
+    --btn-edge: var(--color-ch2);
+  }
+
+  .btn-dark {
+    --btn-bg: #1d1735;
+    --btn-fg: var(--color-ink);
+    --btn-hi: rgb(201 182 255 / 0.35);
+    --btn-lo: rgb(0 0 0 / 0.5);
+  }
+
+  .btn-dark:hover {
+    --btn-bg: #2c2350;
+  }
+
+  .btn-sm {
+    height: 42px;
+    padding: 0 14px 2px;
+    font-size: 16px;
+  }
+
+  .btn-icon {
+    width: 42px;
+    height: 42px;
+    padding: 0;
+  }
+
+  /* Chips: small notched tiles */
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px 5px;
+    font-family: var(--font-pixel);
+    font-size: 13px;
+    line-height: 1;
+    color: var(--color-ink-soft);
+    background: rgb(255 255 255 / 0.05);
+    clip-path: var(--notch-sm);
+    box-shadow: inset 0 0 0 2px rgb(201 182 255 / 0.22);
+  }
+
+  /* A label tile in the HUD's letters (STAGE 01, the hero's status) */
+  .pixel-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px 7px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1;
+    letter-spacing: 0.04em;
+    color: var(--color-ink);
+    background: rgb(12 10 22 / 0.9);
+    clip-path: var(--notch);
+    box-shadow: inset 0 0 0 3px rgb(201 182 255 / 0.3);
+  }
+}
+
+/*
+ * Everything the engine moves gets its own compositor layer, so each frame only re-composites:
+ * nothing is repainted while the world travels.
+ */
+html[data-world='world'] [data-fx],
+html[data-world='stack'] [data-fx] {
+  will-change: transform, opacity;
 }
 
 /* "+100" floating up off a card the first time you reach it (lib/world) */
@@ -623,8 +907,8 @@ html:has(dialog[open]) {
   top: -10px;
   left: 50%;
   z-index: 30;
-  font-family: var(--font-mono);
-  font-size: 18px;
+  font-family: var(--font-pixel);
+  font-size: 22px;
   font-weight: 700;
   color: var(--color-ch1);
   text-shadow: 0 2px 0 rgb(0 0 0 / 0.55);
@@ -657,9 +941,8 @@ html:has(dialog[open]) {
   align-items: center;
   gap: 10px;
   font-family: var(--font-mono);
-  font-size: 13px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: 14px;
+  letter-spacing: 0.06em;
   color: var(--color-ch1);
 }
 
@@ -701,10 +984,32 @@ html:has(dialog[open]) {
 .timeline-trace {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
   pointer-events: none;
+}
+
+.trace-layer {
+  position: absolute;
+  top: -100px;
+  left: -100px;
+  overflow: visible;
+}
+
+/* The filled trace is revealed by a clip that slides open (Experience.tsx) */
+.trace-clip,
+.trace-inner {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+
+.trace-clip {
+  inset: -100px;
+  overflow: hidden;
+}
+
+.trace-inner .trace-layer {
+  top: 0;
+  left: 0;
 }
 
 .trace-base,
@@ -720,15 +1025,23 @@ html:has(dialog[open]) {
 
 .trace-live {
   stroke: var(--color-ch1);
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
   filter: drop-shadow(0 0 6px rgb(255 207 90 / 0.7));
 }
 
 .trace-probe {
-  fill: #fff6d6;
-  filter: drop-shadow(0 0 8px var(--color-ch1)) drop-shadow(0 0 16px var(--color-ch1));
+  position: absolute;
+  top: -7px;
+  left: -7px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff6d6;
+  box-shadow:
+    0 0 10px 2px var(--color-ch1),
+    0 0 24px 6px rgb(255 207 90 / 0.5);
+  opacity: 0;
   transition: opacity 0.3s;
+  will-change: transform;
 }
 
 .role-card {
@@ -805,15 +1118,16 @@ html[data-world='stack'] .role-card:not(.is-live) .checkpoint-flag {
 
 .stage-badge {
   position: absolute;
-  top: 14px;
-  left: 14px;
+  top: 12px;
+  left: 12px;
   z-index: 2;
-  padding: 5px 9px;
-  border-radius: 8px;
-  background: rgb(10 10 11 / 0.82);
+  padding: 7px 10px 6px;
+  background: #0c0a16;
+  clip-path: var(--notch);
+  box-shadow: inset 0 0 0 3px var(--color-ch1);
   font-family: var(--font-mono);
   font-size: 12px;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.04em;
   color: var(--color-ch1);
 }
 
@@ -838,14 +1152,19 @@ html[data-world='stack'] .role-card:not(.is-live) .checkpoint-flag {
 .player-card {
   position: relative;
   max-width: 360px;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 9px 15px 15px 9px;
+  border-image: var(--frame) 9 15 15 9 fill / 9px 15px 15px 9px stretch;
 }
 
 .player-plate {
   position: absolute;
   inset: auto 0 0;
   z-index: 2;
-  padding: 48px 22px 20px;
-  background: linear-gradient(to top, rgb(8 6 16 / 0.92), transparent);
+  padding: 14px 16px 12px;
+  background: #0c0a16;
+  box-shadow: inset 0 3px 0 #a796dc;
 }
 
 .about-facts {
@@ -861,23 +1180,20 @@ html[data-world='stack'] .role-card:not(.is-live) .checkpoint-flag {
 
 .quest-card {
   display: block;
-  border-radius: 20px;
-  padding: 18px 20px;
+  padding: 12px 14px;
   text-align: left;
-  background: rgb(12 10 22 / 0.92);
-  box-shadow:
-    inset 0 0 0 1px rgb(255 255 255 / 0.1),
-    0 30px 60px -40px rgb(0 0 0 / 0.9);
-  transition:
-    translate 0.3s var(--ease-out),
-    box-shadow 0.3s var(--ease-out);
+  border-style: solid;
+  border-color: transparent;
+  border-width: 9px 15px 15px 9px;
+  border-image: var(--frame) 9 15 15 9 fill / 9px 15px 15px 9px stretch;
+  transition: translate 0.12s steps(2);
 }
 
-.quest-card:hover {
+.quest-card:hover,
+.quest-card:focus-visible {
   translate: 0 -3px;
-  box-shadow:
-    inset 0 0 0 2px var(--color-ch1),
-    0 30px 60px -40px rgb(0 0 0 / 0.9);
+  border-image-source: var(--frame-gold);
+  outline: none;
 }
 
 .about-quests.is-live .quest-card {
@@ -904,14 +1220,19 @@ html[data-world='stack'] .role-card:not(.is-live) .checkpoint-flag {
 }
 
 .badge {
+  position: absolute;
+  top: clamp(14px, 1.4vw, 20px);
+  right: clamp(14px, 1.4vw, 20px);
   display: grid;
   place-items: center;
-  width: 84px;
-  height: 84px;
-  padding: 6px;
-  border-radius: 20px;
+  width: 60px;
+  height: 60px;
+  padding: 7px;
   background: #fff;
-  box-shadow: 0 16px 30px -12px rgb(0 0 0 / 0.6);
+  clip-path: var(--notch);
+  box-shadow:
+    inset 0 0 0 3px #050509,
+    inset -3px -3px 0 3px rgb(0 0 0 / 0.15);
 }
 
 .throw-field {
@@ -923,9 +1244,11 @@ html[data-world='stack'] .role-card:not(.is-live) .checkpoint-flag {
   height: 210px;
   margin-top: 16px;
   overflow: hidden;
-  border-radius: 18px;
+  clip-path: var(--notch);
   background: repeating-linear-gradient(90deg, #1f5a3a 0 30px, #1a5034 30px 60px);
-  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.3);
+  box-shadow:
+    inset 0 0 0 3px #050509,
+    inset 0 0 0 6px rgb(255 255 255 / 0.28);
 }
 
 .field-line {
@@ -974,12 +1297,11 @@ html[data-world='stack'] .role-card:not(.is-live) .checkpoint-flag {
   right: 24px;
   bottom: 24px;
   z-index: 60;
-  padding: 16px 20px;
-  border-radius: 18px;
-  background: rgb(12 10 22 / 0.95);
-  box-shadow:
-    inset 0 0 0 2px var(--color-ch1),
-    0 30px 60px -30px rgb(0 0 0 / 0.9);
+  padding: 12px 16px;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 9px 15px 15px 9px;
+  border-image: var(--frame-gold) 9 15 15 9 fill / 9px 15px 15px 9px stretch;
   animation: achievement 5.2s var(--ease-out) both;
 }
 
@@ -1003,8 +1325,13 @@ html[data-world='stack'] .role-card:not(.is-live) .checkpoint-flag {
   }
 }
 
-/* ─── Sideways: the world layout (matches WORLD_QUERY in lib/world.ts) ─── */
+/* ─── Large screens: the world layout (matches WORLD_QUERY in lib/world.ts) ─── */
 
+/*
+ * The sections sit on a 2D track (lib/world.ts places each one and sizes the track): sideways
+ * sections are a screen tall with their content in a row; climbing and descending sections are a
+ * screen wide with their content in a column, panels alternating left and right.
+ */
 @media (min-width: 1024px) and (min-height: 680px) and (prefers-reduced-motion: no-preference) {
   .js .world-view {
     position: sticky;
@@ -1017,20 +1344,21 @@ html[data-world='stack'] .role-card:not(.is-live) .checkpoint-flag {
     position: absolute;
     top: 0;
     left: 0;
-    display: flex;
-    width: max-content;
-    height: 100%;
     will-change: transform;
   }
 
   .js .zone {
-    flex: none;
+    position: absolute;
+    top: 0;
+    left: 0;
     display: flex;
-    height: 100%;
+    width: max-content;
+    height: 100svh;
     padding: 64px 0 17svh;
   }
 
   .js .zone.zone-top {
+    width: 100vw;
     padding: 0;
   }
 
@@ -1045,8 +1373,12 @@ html[data-world='stack'] .role-card:not(.is-live) .checkpoint-flag {
     padding-inline: clamp(96px, 9vw, 170px);
   }
 
-  .js .zone-intro {
+  .js .zone-row > *,
+  .js .timeline-list > * {
     flex: none;
+  }
+
+  .js .zone-intro {
     width: clamp(360px, 30vw, 480px);
   }
 
@@ -1054,11 +1386,37 @@ html[data-world='stack'] .role-card:not(.is-live) .checkpoint-flag {
     font-size: clamp(80px, 8.4vw, 150px);
   }
 
-  .js .zone-row > *,
-  .js .timeline-list > * {
-    flex: none;
+  /* Climbing and descending sections: a column, panels alternating sides */
+  .js .zone[data-axis] {
+    width: 100vw;
+    height: auto;
+    min-height: 100svh;
+    padding: 0;
   }
 
+  .js .zone[data-axis] .zone-row {
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16vh;
+    width: 100%;
+    height: auto;
+    padding: calc(64px + 9vh) 12vw calc(17svh + 7vh);
+  }
+
+  .js .zone[data-axis='up'] .zone-row {
+    flex-direction: column-reverse;
+  }
+
+  .js .zone[data-axis] .zone-row > [data-side='-1'] {
+    align-self: flex-start;
+  }
+
+  .js .zone[data-axis] .zone-row > [data-side='1'] {
+    align-self: flex-end;
+  }
+
+  /* Sideways rows step up and down, so the eye travels in both directions */
   .js .timeline {
     padding-left: 0;
   }
@@ -1066,11 +1424,21 @@ html[data-world='stack'] .role-card:not(.is-live) .checkpoint-flag {
   .js .timeline-list {
     display: flex;
     align-items: center;
-    gap: clamp(56px, 5vw, 100px);
+    gap: clamp(56px, 5vw, 96px);
+  }
+
+  .js .timeline-list > :nth-child(odd),
+  .js .stage-card:nth-child(odd) {
+    margin-bottom: 9vh;
+  }
+
+  .js .timeline-list > :nth-child(even),
+  .js .stage-card:nth-child(even) {
+    margin-top: 9vh;
   }
 
   .js .role-card {
-    width: clamp(380px, 30vw, 450px);
+    width: clamp(380px, 30vw, 440px);
     max-width: none;
   }
 
@@ -1080,6 +1448,7 @@ html[data-world='stack'] .role-card:not(.is-live) .checkpoint-flag {
   }
 
   .js .stage-track {
+    align-items: center;
     gap: clamp(64px, 6vw, 120px);
     overflow: visible;
     scroll-snap-type: none;
@@ -1095,23 +1464,23 @@ html[data-world='stack'] .role-card:not(.is-live) .checkpoint-flag {
   }
 
   .js .about-facts {
-    width: clamp(440px, 34vw, 540px);
+    width: clamp(440px, 36vw, 560px);
   }
 
   .js .about-quests {
-    width: 330px;
+    width: 360px;
   }
 
   .js .toolbox {
-    width: min(820px, 58vw);
+    width: min(860px, 62vw);
   }
 
   .js .lead-card {
-    width: clamp(360px, 28vw, 420px);
+    width: clamp(380px, 30vw, 440px);
   }
 
   .js .throw-field {
-    width: 380px;
+    width: 400px;
   }
 
   .js .start-arrows {
@@ -1119,7 +1488,7 @@ html[data-world='stack'] .role-card:not(.is-live) .checkpoint-flag {
   }
 
   /* The finale fills one screen: words to the left, the finish flag in the landscape to the right */
-  .js .zone-contact {
+  .js .zone.zone-contact {
     width: 100vw;
   }
 
@@ -1128,6 +1497,7 @@ html[data-world='stack'] .role-card:not(.is-live) .checkpoint-flag {
     align-items: flex-start;
     justify-content: center;
     gap: 28px;
+    width: 100%;
     padding-left: 12vw;
   }
 

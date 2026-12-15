@@ -54,7 +54,7 @@ export function Hero() {
     return onWorldFrame((frame) => {
       if (frame.mode === 'still') return;
       const span = frame.mode === 'world' ? frame.width : frame.height;
-      const p = Math.min(Math.max(frame.camera / (span * 0.85), 0), 1);
+      const p = Math.min(Math.max(frame.travel / (span * 0.85), 0), 1);
       const e = p * p * (3 - 2 * p);
       copy.style.transform = e
         ? `perspective(1200px) translate3d(${(-e * 140).toFixed(1)}px, ${(e * 40).toFixed(1)}px, ${(-e * 420).toFixed(1)}px) rotateY(${(e * 22).toFixed(2)}deg)`
@@ -84,15 +84,12 @@ export function Hero() {
       </div>
 
       <div ref={copyRef} className="shell origin-left pt-[clamp(112px,17vh,180px)]">
-        <p
-          data-enter
-          className="inline-flex items-center gap-2.5 rounded-full bg-panel/80 px-3.5 py-1.5 text-[14px] font-semibold text-ink ring-1 ring-ink/10"
-        >
+        <p data-enter className="pixel-tag">
           <span className="status-dot" />
           Open to full-time roles from {profile.education.graduation}
         </p>
 
-        <h1 ref={nameRef} id="hero-title" data-split data-enter className="extrude display mt-6 text-[clamp(68px,23vw,124px)] leading-[0.84] text-ink sm:text-[clamp(68px,12.6vw,200px)]">
+        <h1 ref={nameRef} id="hero-title" data-split data-enter className="extrude display mt-7 text-[clamp(56px,17vw,104px)] leading-[0.92] text-ink sm:text-[clamp(60px,7vw,124px)]">
           {first} <br className="sm:hidden" />
           {rest.join(' ')}
         </h1>
@@ -102,16 +99,10 @@ export function Hero() {
         </p>
 
         <div data-enter className="mt-8 flex flex-wrap items-center gap-3">
-          <a
-            href="#projects"
-            className="inline-flex h-12 items-center rounded-full bg-ink px-6 text-[16px] font-semibold text-space transition-[background-color,translate] duration-300 ease-out hover:-translate-y-0.5 hover:bg-ch1 hover:text-space"
-          >
+          <a href="#projects" className="btn">
             See my projects
           </a>
-          <a
-            href={`mailto:${profile.email}`}
-            className="inline-flex h-12 items-center rounded-full bg-panel/80 px-6 text-[16px] font-semibold text-ink ring-1 ring-ink/15 transition-[background-color,translate] duration-300 ease-out hover:-translate-y-0.5 hover:bg-panel"
-          >
+          <a href={`mailto:${profile.email}`} className="btn btn-dark">
             Email me
           </a>
         </div>

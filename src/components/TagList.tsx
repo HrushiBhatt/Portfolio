@@ -15,17 +15,14 @@ export function TagList({ items, more, className = '' }: TagListProps) {
       {items.map((item) => {
         const icon = techIcon(item);
         return (
-          <li
-            key={item}
-            className="inline-flex items-center gap-1.5 rounded-md bg-ink/[0.06] px-2 py-1 font-mono text-[12.5px] leading-none text-ink-soft"
-          >
+          <li key={item} className="chip">
             {icon && <BrandIcon icon={icon} size={12} />}
             {item}
           </li>
         );
       })}
       {more && (
-        <li className="inline-flex items-center rounded-md px-2 py-1 font-mono text-[12.5px] leading-none text-ink-faint ring-1 ring-rule-strong ring-inset">
+        <li className="chip text-ink-faint">
           {more}
         </li>
       )}

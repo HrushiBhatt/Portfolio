@@ -58,10 +58,10 @@ export function Contact() {
       }
     >
       <div ref={panelRef} data-fx="swing" data-coin="contact" className="panel contact-panel">
-        <p className="font-mono text-[12px] tracking-[0.08em] text-ch1">PLAYER 2, PRESS START</p>
+        <p className="font-mono text-[12px] text-ch1">Player 2, press start</p>
         <a
           href={`mailto:${profile.email}`}
-          className="mt-3 block text-[clamp(22px,2.2vw,32px)] font-semibold tracking-[-0.02em] break-all"
+          className="mt-3 block font-pixel text-[clamp(22px,2.1vw,30px)] font-semibold break-all"
         >
           <span className="link">{profile.email}</span>
         </a>
@@ -73,11 +73,11 @@ export function Contact() {
                 <a
                   href={social.href}
                   {...linkTarget(social.href)}
-                  className="group inline-flex h-11 items-center gap-2.5 rounded-full bg-ink/[0.07] pr-4 pl-3 text-[15px] font-medium ring-1 ring-ink/15 transition-[background-color,translate] duration-300 ease-out hover:-translate-y-1 hover:bg-ink/[0.12]"
+                  className="btn btn-dark btn-sm"
                 >
                   <SocialLogo name={social.logo} size={18} />
                   {social.label}
-                  <span className="text-ink-faint">{social.handle}</span>
+                  <span className="text-[14px] text-ink-faint">{social.handle}</span>
                 </a>
               </li>
             ))}
@@ -87,8 +87,8 @@ export function Contact() {
       {done !== null &&
         createPortal(
           <div role="status" className="achievement">
-            <span className="font-mono text-[12px] tracking-[0.08em] text-ch1">ACHIEVEMENT UNLOCKED</span>
-            <strong className="mt-1 block text-[18px]">Level complete</strong>
+            <span className="font-mono text-[12px] text-ch1">Achievement unlocked</span>
+            <strong className="mt-1 block font-pixel text-[20px]">Level complete</strong>
             <span className="mt-0.5 block text-[14px] text-ink-soft">
               {done} coins collected. Score {String(done * 100).padStart(6, '0')}
             </span>

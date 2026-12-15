@@ -40,15 +40,15 @@ export function ObjectiveDialog({ index, onSelect, onClose }: ObjectiveDialogPro
       onClose={onClose}
       // A click on the dialog element itself (not its content) is a click on the backdrop
       onClick={(e) => e.target === e.currentTarget && ref.current?.close()}
-      className="modal m-auto max-h-[calc(100dvh-32px)] w-[min(680px,calc(100vw-24px))] max-w-none overflow-y-auto overscroll-contain rounded-[28px] border-0 bg-panel p-0 text-ink shadow-[0_40px_120px_-30px_rgb(12_24_40/0.6)]"
+      className="modal m-auto max-h-[calc(100dvh-32px)] w-[min(680px,calc(100vw-24px))] max-w-none overflow-y-auto overscroll-contain pixel-dialog p-0 text-ink"
     >
       {part && shownIndex !== null && (
         <article>
           {/* Top bar: where you are, and a switch between the two statements */}
-          <div className="flex items-center justify-between gap-4 border-b border-rule py-3 pr-3.5 pl-[clamp(20px,4vw,36px)]">
-            <p className="text-[15px] font-medium text-ink-faint">Career objective</p>
+          <div className="flex items-center justify-between gap-4 bg-[#0c0a16] py-2.5 pr-2.5 pl-[clamp(16px,3.4vw,32px)] shadow-[inset_0_-3px_0_#2a2148]">
+            <p className="font-mono text-[12px] text-ch1">Career objective</p>
             <div className="flex items-center gap-3">
-              <div role="tablist" aria-label="Career objective" className="flex rounded-full bg-ink/[0.06] p-[3px]">
+              <div role="tablist" aria-label="Career objective" className="flex gap-1.5">
                 {parts.map((p, i) => (
                   <button
                     key={p.label}
@@ -56,9 +56,7 @@ export function ObjectiveDialog({ index, onSelect, onClose }: ObjectiveDialogPro
                     role="tab"
                     aria-selected={i === shownIndex}
                     onClick={() => onSelect(i)}
-                    className={`rounded-full border-0 px-3.5 py-1.5 text-[14px] font-semibold transition-colors duration-300 ease-out ${
-                      i === shownIndex ? 'bg-ink text-space' : 'bg-transparent text-ink-soft hover:text-ink'
-                    }`}
+                    className={`btn btn-sm ${i === shownIndex ? '' : 'btn-dark'}`}
                   >
                     {p.label}
                   </button>
@@ -68,7 +66,7 @@ export function ObjectiveDialog({ index, onSelect, onClose }: ObjectiveDialogPro
                 type="button"
                 onClick={() => ref.current?.close()}
                 aria-label="Close career objective"
-                className="grid size-10 shrink-0 place-items-center rounded-full bg-ink/[0.06] text-ink transition-colors duration-300 ease-out hover:bg-ink hover:text-space"
+                className="btn btn-dark btn-icon shrink-0"
               >
                 <Icon name="close" size={16} />
               </button>
@@ -76,18 +74,18 @@ export function ObjectiveDialog({ index, onSelect, onClose }: ObjectiveDialogPro
           </div>
 
           {/* Keyed on the statement, so switching replays the rise (global.css) */}
-          <div key={shownIndex} className="rise px-[clamp(20px,4vw,36px)] pt-8 pb-9">
+          <div key={shownIndex} className="rise px-[clamp(16px,3.4vw,32px)] pt-8 pb-9">
             <h2 id="objective-dialog-title" className="display text-[clamp(40px,6vw,60px)] leading-[0.92]">
               {part.label}
             </h2>
             <p className="mt-3 text-[18px] font-semibold text-ch2">{part.teaser}</p>
-            <p className="mt-6 border-t border-rule pt-6 text-[19px] leading-[1.6] text-ink-soft">{part.text}</p>
+            <p className="mt-6 pt-6 text-[19px] leading-[1.6] text-ink-soft shadow-[inset_0_3px_0_#2a2148]">{part.text}</p>
 
             <div className="mt-8 flex justify-end">
               <button
                 type="button"
                 onClick={() => onSelect(next)}
-                className="group inline-flex h-11 items-center gap-2 rounded-full bg-ink px-5 text-[15px] font-semibold text-space transition-colors duration-300 ease-out hover:bg-ch2"
+                className="group btn btn-sm"
               >
                 Read {parts[next].label.toLowerCase()}
                 <span className="transition-transform duration-300 ease-out group-hover:translate-x-0.5">

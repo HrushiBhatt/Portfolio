@@ -15,6 +15,10 @@ interface ZoneProps {
   title?: string;
   /** Content after the row, e.g. a footer. */
   after?: ReactNode;
+  /** Which way the camera travels through it on large screens (lib/world): sideways, climbing or descending. */
+  axis?: 'x' | 'up' | 'down';
+  /** A descending section that comes all the way back down to the ground. */
+  land?: boolean;
   children: ReactNode;
   className?: string;
 }
@@ -23,12 +27,12 @@ const LED_COLS = 14;
 const LED_ROWS = 4;
 
 /**
- * A section of the world (lib/world): its intro, then its content in a row (stacked on smaller
- * screens). The intro plays the first time you reach it: the level label decodes out of block
+ * A section of the world (lib/world): its intro, then its content in a row, or a column for
+ * sections the camera climbs or descends through (stacked on smaller screens). The intro plays the first time you reach it: the level label decodes out of block
  * characters, the heading's letters fall into place and bounce, and an LED matrix ripples out from
  * its centre (all anime.js).
  */
-export function Zone({ id, level, lede, parts, title, after, children, className = '' }: ZoneProps) {
+export function Zone({ id, level, lede, parts, title, after, axis = 'x', land, children, className = '' }: ZoneProps) {
   const label = title ?? SECTIONS.find((s) => s.id === id)?.label ?? '';
   const introRef = useRef<HTMLElement>(null);
 
@@ -72,10 +76,17 @@ export function Zone({ id, level, lede, parts, title, after, children, className
   }, []);
 
   return (
-    <section id={id} data-zone aria-labelledby={`${id}-title`} className={`zone zone-${id} ${className}`}>
+    <section
+      id={id}
+      data-zone
+      data-axis={axis === 'x' ? undefined : axis}
+      data-land={land || undefined}
+      aria-labelledby={`${id}-title`}
+      className={`zone zone-${id} ${className}`}
+    >
       {parts && <Parts items={parts} />}
       <div className="zone-row">
-        <header ref={introRef} data-fx="float" data-depth="0.25" data-live="0.48" className="zone-intro">
+        <header ref={introRef} data-fx="float" data-depth="0.25" data-live="0.48" data-side={axis === 'x' ? undefined : -1} className="zone-intro">
           <span aria-hidden="true" className="led-matrix">
             {Array.from({ length: LED_COLS * LED_ROWS }, (_, i) => (
               <span key={i} className="led" />

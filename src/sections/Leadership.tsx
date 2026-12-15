@@ -12,13 +12,14 @@ const PARTS: PartSpec[] = [
 ];
 
 /**
- * Leadership: each role's logo spins round like an unlocked badge when you reach it. Beside them, a
- * field where the frisbee can be picked up and thrown (anime.js draggable): it flies on, spinning,
- * and bounces off the field's edges.
+ * Leadership: on large screens the camera glides down through golden hour to land beside the
+ * frisbee field. Each role's logo spins round like an unlocked badge when you reach it; on the field,
+ * the frisbee can be picked up and thrown (anime.js draggable): it flies on, spinning, and bounces
+ * off the field's edges.
  */
 export function Leadership() {
   return (
-    <Zone id="leadership" level={4} lede="Outside the classroom." parts={PARTS}>
+    <Zone id="leadership" level={4} lede="Outside the classroom." parts={PARTS} axis="down" land>
       {leadership.map((item, i) => (
         <LeadershipCard key={item.org} item={item} index={i} />
       ))}
@@ -35,18 +36,18 @@ function LeadershipCard({ item, index }: { item: LeadershipItem; index: number }
   });
 
   return (
-    <div ref={ref} data-fx="swing" data-coin={`lead-${index}`} className="panel lead-card">
+    <div ref={ref} data-fx="swing" data-side={index % 2 ? -1 : 1} data-coin={`lead-${index}`} className="panel lead-card">
       <span className="badge">
-        <img src={item.logo} alt={`${item.org} logo`} width={88} height={88} loading="lazy" decoding="async" className="size-full object-contain" />
+        <img src={item.logo} alt={`${item.org} logo`} width={60} height={60} loading="lazy" decoding="async" className="size-full object-contain" />
       </span>
-      <p className="mt-5 font-mono text-[13px] text-ink-faint">{item.period}</p>
-      <h3 className="mt-2 text-[clamp(22px,2vw,28px)] leading-[1.1] font-bold tracking-[-0.02em]">{item.title}</h3>
-      <p className="mt-1.5 text-[15px] font-semibold text-ch2">{item.org}</p>
-      <ul className="mt-4 grid gap-1.5 text-[15px] leading-[1.5] text-ink-soft">
+      <p className="card-meta pr-20">{item.period}</p>
+      <h3 className="card-title pr-20">{item.title}</h3>
+      <p className="card-org">
+        <span className="font-semibold text-ch2">{item.org}</span>
+      </p>
+      <ul className="card-list">
         {item.bullets.map((bullet) => (
-          <li key={bullet} className="relative pl-4 before:absolute before:top-[0.6em] before:left-0 before:size-[5px] before:rounded-[1px] before:bg-ink/35 before:content-['']">
-            {bullet}
-          </li>
+          <li key={bullet}>{bullet}</li>
         ))}
       </ul>
     </div>
@@ -107,8 +108,8 @@ function ThrowField() {
 
   return (
     <div data-fx="rise" data-side="1" className="panel throw-field">
-      <p className="font-mono text-[12px] tracking-[0.08em] text-ch1">MINI-GAME</p>
-      <h3 className="mt-1 text-[22px] font-bold">Throw the disc</h3>
+      <p className="font-mono text-[12px] text-ch1">Mini-game</p>
+      <h3 className="mt-1 font-pixel text-[24px] font-semibold">Throw the disc</h3>
       <p className="mt-1 text-[14px] text-ink-soft">Drag it and let go. {throws > 0 && <span className="text-ch1-soft">Throws: {throws}</span>}</p>
       <div ref={fieldRef} className="field">
         <span aria-hidden="true" className="field-line left-[18%]" />

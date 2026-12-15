@@ -46,28 +46,45 @@ export function Nav() {
     const fill = fillRef.current;
     if (!nav || !sprite || !fill) return;
     const runner = createRunner(sprite, 7);
+    // Where each link sits along the bar, measured once per layout rather than every frame
+    let stops: number[] = [];
+    let span = 1;
+    let measured = -1;
+    const measure = () => {
+      const box = nav.getBoundingClientRect();
+      span = Math.max(box.width, 1);
+      stops = [nav.querySelector('[data-stop="home"]'), ...nav.querySelectorAll('[data-stop="section"]')].map((el) => {
+        const rect = el?.getBoundingClientRect();
+        return rect ? rect.left + rect.width / 2 - box.left : 0;
+      });
+    };
+    const invalidate = () => {
+      measured = -1;
+    };
+    window.addEventListener('resize', invalidate);
+    document.fonts?.ready.then(invalidate);
+
     const unsubscribe = onWorldFrame((frame) => {
       const zone = Math.min(frame.zone, SECTIONS.length);
       const current = Math.floor(zone) - 1;
       setActive(current >= 0 && current < SECTIONS.length ? SECTIONS[current].id : null);
       if (frame.mode === 'still') return;
-
-      const box = nav.getBoundingClientRect();
-      const stops = [nav.querySelector('[data-stop="home"]'), ...nav.querySelectorAll('[data-stop="section"]')].map((el) => {
-        const rect = el?.getBoundingClientRect();
-        return rect ? rect.left + rect.width / 2 - box.left : 0;
-      });
+      if (measured !== frame.version) {
+        measure();
+        measured = frame.version;
+      }
       if (stops.length < 2 || stops[1] === stops[0]) return;
       // Across the title screen the runner goes from the name to the first link; then one link per section
       const pos = zone < 1 ? Math.max((zone - 0.5) * 2, 0) : zone;
       const k = Math.min(Math.floor(pos), stops.length - 2);
       const x = stops[k] + (stops[k + 1] - stops[k]) * Math.min(pos - k, 1);
       sprite.style.translate = `${x.toFixed(1)}px 0`;
-      fill.style.width = `${Math.max(x, 0).toFixed(1)}px`;
+      fill.style.transform = `scaleX(${(Math.max(x, 0) / span).toFixed(4)})`;
       runner.step(x);
     });
     return () => {
       unsubscribe();
+      window.removeEventListener('resize', invalidate);
       runner.dispose();
     };
   }, []);
@@ -80,7 +97,7 @@ export function Nav() {
     >
       <nav ref={navRef} aria-label="Main" className="shell relative flex h-16 items-center justify-between gap-6">
         <span className="flex items-center gap-4">
-          <a href="#top" data-stop="home" className="text-[17px] font-bold tracking-[-0.01em]" onClick={() => setOpen(false)}>
+          <a href="#top" data-stop="home" className="font-pixel text-[19px] font-bold" onClick={() => setOpen(false)}>
             {profile.name}
           </a>
           {coins > 0 && (
@@ -102,7 +119,7 @@ export function Nav() {
                 href={`#${section.id}`}
                 data-stop="section"
                 aria-current={active === section.id ? 'true' : undefined}
-                className="relative rounded-full px-3.5 py-2 text-[15px] font-medium opacity-75 transition-opacity duration-200 hover:opacity-100 aria-[current=true]:opacity-100 aria-[current=true]:text-ch1-soft"
+                className="nav-link"
               >
                 {section.label}
                 <span
@@ -122,7 +139,7 @@ export function Nav() {
 
         <button
           type="button"
-          className="inline-flex h-10 items-center gap-2 rounded-full px-3 text-[15px] font-semibold ring-1 ring-current/20 md:hidden"
+          className="btn btn-dark btn-sm md:hidden"
           aria-expanded={open}
           aria-controls="mobile-menu"
           onClick={() => setOpen((v) => !v)}

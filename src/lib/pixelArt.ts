@@ -163,3 +163,33 @@ export const BIRD = [
   ['k...k', '.k.k.', '..k..'],
   ['.....', 'kk.kk', '..k..'],
 ];
+
+/** The runner from behind, climbing: one arm up (draw it flipped for the other). */
+export const CLIMB = [
+  's.yyyy..',
+  'scyyyyy.',
+  '.cyyyyy.',
+  '.ccyyyc.',
+  '..cccccs',
+  '..ccccc.',
+  '..cccc..',
+  '..pppp..',
+  '..p..pp.',
+  '..p...p.',
+  '.ww...w.',
+];
+
+/** The runner gliding down, both hands up holding the frisbee overhead. */
+export const GLIDE = [
+  's......s',
+  'c.yyyy.c',
+  'cyyyyyyc',
+  '.cssskc.',
+  '..ssss..',
+  '..cccc..',
+  '..cccc..',
+  '..pppp..',
+  '..p..p..',
+  '.pp..pp.',
+  '.w....w.',
+];

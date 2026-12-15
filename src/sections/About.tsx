@@ -21,9 +21,9 @@ const PARTS: PartSpec[] = [
 ];
 
 /**
- * Who Hrushi is, as a run of panels: a player card with the portrait, the profile's facts, the
- * career objective (each statement opens in full), and the toolbox, whose tools pop into place
- * when you reach it.
+ * Who Hrushi is. On large screens the camera climbs up through the aurora past each panel, left
+ * and right in turn: a player card with the portrait, the profile's facts, the career objective
+ * (each statement opens in full), and at the top the toolbox, whose tools pop into place.
  */
 export function About() {
   const { education } = profile;
@@ -62,9 +62,9 @@ export function About() {
   ];
 
   return (
-    <Zone id="about" level={3} parts={PARTS}>
-      <figure data-fx="swing" data-coin="about-card" className="player-card">
-        <Tilt max={9} className="overflow-hidden rounded-[26px]">
+    <Zone id="about" level={3} parts={PARTS} axis="up">
+      <figure data-fx="swing" data-side="1" data-coin="about-card" className="player-card">
+        <Tilt max={9} className="overflow-hidden">
           <img
             {...imgProps(headshot, '(min-width: 1024px) 360px, 90vw')}
             alt={`Portrait of ${profile.name}`}
@@ -72,14 +72,14 @@ export function About() {
             className="depth-layer aspect-[4/5] w-full scale-[1.08] object-cover object-[50%_30%]"
           />
           <figcaption className="player-plate">
-            <span className="display block text-[30px] leading-[0.9]">{profile.name}</span>
-            <span className="mt-1 block font-mono text-[12px] tracking-[0.08em] text-ch1">{profile.role.toUpperCase()}</span>
+            <span className="display block text-[24px] leading-[1]">{profile.name}</span>
+            <span className="mt-1.5 block font-mono text-[12px] text-ch1">{profile.role}</span>
           </figcaption>
         </Tilt>
       </figure>
 
-      <div data-fx="swing" data-coin="about-facts" className="panel about-facts">
-        <p className="text-[clamp(21px,1.8vw,27px)] leading-[1.25] font-semibold tracking-[-0.02em]">{profile.summary}.</p>
+      <div data-fx="swing" data-side="-1" data-coin="about-facts" className="panel about-facts">
+        <p className="font-pixel text-[clamp(20px,1.7vw,25px)] leading-[1.25] font-medium">{profile.summary}.</p>
         <dl className="mt-6 border-t border-ink/10">
           {facts.map((fact) => (
             <div key={fact.label} className="grid gap-1 border-b border-ink/10 py-3 sm:grid-cols-[118px_minmax(0,1fr)] sm:gap-5">
@@ -90,8 +90,8 @@ export function About() {
         </dl>
       </div>
 
-      <div data-fx="rise" data-side="-1" className="about-quests">
-        <h3 className="text-[22px] font-bold">Career objective</h3>
+      <div data-fx="rise" data-side="1" className="about-quests">
+        <h3 className="display text-[26px] leading-[1] [text-shadow:3px_3px_0_#3a1a63]">Career objective</h3>
         {profile.objective.map((part, i) => (
           <button
             key={part.label}
@@ -101,9 +101,9 @@ export function About() {
             className="quest-card group"
             style={{ '--i': i } as CSSProperties}
           >
-            <span className="font-mono text-[12px] tracking-[0.08em] text-ch1">QUEST {String(i + 1).padStart(2, '0')}</span>
+            <span className="font-mono text-[12px] text-ch1">Quest {String(i + 1).padStart(2, '0')}</span>
             <span className="mt-1 flex items-center justify-between gap-4">
-              <span className="text-[20px] font-bold">{part.label}</span>
+              <span className="font-pixel text-[21px] font-semibold">{part.label}</span>
               <Icon name="arrowRight" size={18} className="text-ink-faint transition-[translate,color] duration-300 ease-out group-hover:translate-x-1 group-hover:text-ch1" />
             </span>
             {part.teaser && <span className="mt-1 block text-[14px] leading-[1.45] text-ink-soft">{part.teaser}</span>}
@@ -112,11 +112,11 @@ export function About() {
       </div>
 
       <div ref={toolboxRef} data-fx="swing" data-coin="about-toolbox" className="panel toolbox">
-        <h3 className="display text-[clamp(34px,3vw,46px)] leading-[0.95]">Toolbox</h3>
+        <h3 className="display text-[clamp(30px,2.6vw,40px)] leading-[1] [text-shadow:3px_3px_0_#3a1a63]">Toolbox</h3>
         <ul className="toolbox-grid">
           {skills.map((group) => (
             <li key={group.label}>
-              <p className="mb-2.5 flex items-center gap-2 text-[15px] font-semibold">
+              <p className="mb-2.5 flex items-center gap-2 font-pixel text-[16px] font-semibold">
                 <Icon name={group.icon} size={16} className="text-ch2" />
                 {group.label}
               </p>

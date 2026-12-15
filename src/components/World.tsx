@@ -31,7 +31,11 @@ export function World({ children }: { children: ReactNode }) {
   );
 }
 
-/** The pixel landscape (lib/worldScene), redrawn every frame while the tab is showing. */
+/**
+ * The pixel landscape (lib/worldScene). While the world moves, it is drawn in the same frame as the
+ * camera, so the ground and the cards never drift apart; at rest, its birds, stars and fireworks
+ * keep animating at a gentler 30 frames a second.
+ */
 function Backdrop() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -44,17 +48,22 @@ function Backdrop() {
     const start = performance.now();
     let frame: WorldFrame | null = null;
     let raf = 0;
+    let lastDraw = 0;
+    let lastMove = 0;
 
-    const draw = () => {
-      if (frame) scene.draw(frame, still ? 0 : (performance.now() - start) / 1000);
+    const draw = (now = performance.now()) => {
+      if (!frame) return;
+      lastDraw = now;
+      scene.draw(frame, still ? 0 : (now - start) / 1000);
     };
     const resize = () => {
       scene.resize(window.innerWidth, window.innerHeight, window.innerWidth < 768 ? 3 : 4);
       draw();
     };
-    const loop = () => {
+    // At rest: keep the ambient animation going, a frame every ~33ms
+    const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
-      draw();
+      if (now - lastMove > 120 && now - lastDraw > 32) draw(now);
     };
     const run = () => {
       cancelAnimationFrame(raf);
@@ -62,9 +71,12 @@ function Backdrop() {
       if (!still && document.visibilityState === 'visible') raf = requestAnimationFrame(loop);
     };
 
+    // Moving: draw right away, inside the engine's frame
     const unsubscribe = onWorldFrame((next) => {
       frame = next;
-      if (still) draw();
+      const now = performance.now();
+      lastMove = now;
+      draw(now);
     });
     resize();
     run();
