@@ -1,5 +1,6 @@
 /**
- * Pixel art shared by the pixel levels (lib/pixelWorld) and the 3D board's screen (lib/pcbScene):
+ * Pixel art shared by the world's landscape (lib/worldScene), the runners in the nav and on the
+ * projects map, and the 3D board's screen (lib/pcbScene):
  * the runner, coins, a 3×5 font, and helpers that draw them onto a 2D canvas one dot at a time.
  */
 import { PALETTE } from './palette';
@@ -89,3 +90,76 @@ export function drawText(ctx: CanvasRenderingContext2D, str: string, x: number, 
 }
 
 export const textWidth = (str: string) => str.length * 4 - 1;
+
+/**
+ * Paints one sprite onto its own small canvas, sized to the art: the page scales it up with
+ * `image-rendering: pixelated`. Used by the runner in the nav and on the projects map.
+ */
+export function paintSprite(canvas: HTMLCanvasElement, rows: string[], flip = false) {
+  const w = rows[0].length;
+  const h = rows.length;
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w;
+    canvas.height = h;
+  }
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  ctx.clearRect(0, 0, w, h);
+  drawArt(ctx, rows, 0, 0, flip);
+}
+
+/**
+ * Keeps a sprite canvas running while its position changes and standing once it stops. Call
+ * `step(x)` with the sprite's position on every update; it picks the frame and facing.
+ */
+export function createRunner(canvas: HTMLCanvasElement, stride = 6) {
+  let lastX: number | null = null;
+  let travelled = 0;
+  let facing = 1;
+  let timer = 0;
+  paintSprite(canvas, STAND);
+  return {
+    step(x: number) {
+      if (lastX === null) {
+        lastX = x;
+        return;
+      }
+      const dx = x - lastX;
+      lastX = x;
+      if (Math.abs(dx) < 0.01) return;
+      facing = dx > 0 ? 1 : -1;
+      travelled += Math.abs(dx);
+      paintSprite(canvas, Math.floor(travelled / stride) % 2 ? RUN_A : RUN_B, facing < 0);
+      clearTimeout(timer);
+      timer = window.setTimeout(() => paintSprite(canvas, STAND, facing < 0), 140);
+    },
+    dispose() {
+      clearTimeout(timer);
+    },
+  };
+}
+
+// ── Scenery sprites for the world backdrop (lib/worldScene) ──────────────
+
+/** A warp pipe, the runner hops over one at the start of every section. */
+export const PIPE = [
+  'CCCCCCCCCCCC',
+  'CcwcccccccCC',
+  'CCCCCCCCCCCC',
+  ...Array.from({ length: 9 }, () => '.CcwccccccC.'),
+];
+
+/** A Cyclone Racing car, side on. */
+export const CAR = [
+  '.......ww.....',
+  '....rrrrrrrr..',
+  'rrrrrrrrrrrrrr',
+  'RRrrrrrrrrrrRR',
+  '.gg.......gg..',
+];
+
+/** A bird, wings up and down. */
+export const BIRD = [
+  ['k...k', '.k.k.', '..k..'],
+  ['.....', 'kk.kk', '..k..'],
+];

@@ -1,6 +1,8 @@
 # hrushibhatt.com
 
-Personal portfolio for Hrushi Bhatt — Computer Engineering at Iowa State University. The page is an oscilloscope screen: the hero's CH1 trace rings up as the cursor nears it, a UART line on CH2 decodes the name byte by byte, section dividers are traces that pulse once as they scroll in, project cards route a trace around their edge on hover, and the contact screen's line sends a pulse when a link is pointed at. Between sections, a pixel-art level plays as you scroll, each at a different time of day from sunset to dawn: the trace climbs into a city skyline, a small runner crosses the rooftops collecting coins, and each level has a landmark (a sensor node, a pipe, a RISC-V chip, a frisbee and a race car, a radio tower). Works on phones and desktops.
+Personal portfolio for Hrushi Bhatt — Computer Engineering at Iowa State University. The site is one side-scrolling pixel world, played left to right by scrolling: a title screen (an oscilloscope under a midnight sky, with a 3D circuit board), then a zone per section, each with its own sky — sunrise over a city for Experience, a synthwave grid for Projects, an aurora night for About, golden hour for Leadership, and fireworks over a finish flag for Contact. A runner crosses the landscape below, hopping a pipe into each section and collecting coins; the nav is the HUD (coins, score, and the runner on the map of sections). Cards swing round in 3D as they pass, hardware parts float and spin at their own depths, headings drop in letter by letter, the Experience timeline is a trace that draws itself, and there is a frisbee to throw in Leadership.
+
+On large screens, scrolling (wheel, trackpad, arrow keys or the scrollbar) travels sideways. On phones and tablets the sections stack and the world travels behind them. With reduced motion, the page is still.
 
 ## Stack
 
@@ -8,10 +10,13 @@ Personal portfolio for Hrushi Bhatt — Computer Engineering at Iowa State Unive
 - **Tailwind CSS 4** with the palette in `src/styles/global.css` (a neutral black page, gold CH1, mint CH2, coral highlights; canvases share the same colours from `src/lib/palette.ts`); **Bricolage Grotesque** for text and **JetBrains Mono** for tool names
 - **Canvas 2D** for the scope (`src/lib/scopeRenderer.ts`, wrapped by `src/components/Scope.tsx`): phosphor afterglow, pointer response, and pausing off screen
 - **three.js** for the hero's 3D circuit board (`src/lib/pcbScene.ts`), built entirely in code and loaded as its own chunk after first paint by `src/components/HeroBoard.tsx`; desktop only
-- **Depth**: project cards and the headshot lean toward the cursor with a glare (`src/components/Tilt.tsx`), and the hero name is extruded with depth that follows the cursor
-- **Pixel levels** between sections: `src/lib/pixelWorld.ts` draws them on a small canvas scaled up with crisp pixels, `src/components/Transit.tsx` ties them to scrolling
-- **anime.js** for the motion: traces sweeping in, the section headings' tile wipe, the divider pulses (`src/components/SignalDivider.tsx`), and the name setting letter by letter (`src/hooks/useHeroEntrance.ts`)
-- Respects reduced-motion settings: the scope draws one still frame and nothing animates
+- **The world engine** (`src/lib/world.ts`, mounted by `src/components/World.tsx`): pins a screen-sized view and turns the scroll position into sideways travel, animates every `data-fx` element by its distance from the middle of the screen (swing, rise, float, drift, pop), fires `world:live` when an element is first reached, and tells the backdrop and nav where the camera is
+- **The landscape** (`src/lib/worldScene.ts`): one small canvas scaled up with crisp pixels — six blended skies, parallax mountains in fog, birds, the city, pines, the neon grid, the runner, pipes, coins, the race car, the finish flag and fireworks
+- **Sections as zones** (`src/components/Zone.tsx`): each intro decodes its level label, drops its heading letter by letter and ripples an LED matrix (anime.js `scrambleText`, `splitText`, grid `stagger`); `src/components/Parts.tsx` floats the hardware
+- **Depth**: cards and the portrait lean toward the cursor with a glare (`src/components/Tilt.tsx`), and the hero name is extruded with depth that follows the cursor
+- **anime.js** for the one-off motion: headings, tools popping into place, logos spinning, the draggable frisbee (`createDraggable`), and the name setting letter by letter (`src/hooks/useHeroEntrance.ts`)
+- **Coins** (`src/lib/coins.ts`) are shared by the landscape, the cards and the HUD
+- Respects reduced-motion settings: the page stacks, the landscape and scope draw still frames, and nothing animates
 - **vite-imagetools** — photos are resized and converted to WebP at build time
 - **Prerendered HTML** — the page is rendered to static markup at build time, then hydrated
 - **Official tool logos** from [Simple Icons](https://simpleicons.org) (CC0) and [Devicon](https://devicon.dev) (MIT), vendored in `src/lib/`
@@ -22,9 +27,9 @@ Personal portfolio for Hrushi Bhatt — Computer Engineering at Iowa State Unive
 src/
   data/          # All site content: profile, experience, leadership, projects
   sections/      # Page sections: Hero, Experience, Projects, About, Leadership, Contact
-  components/    # Shared UI: Landscape, Nav, Section, ProjectDialog, TagList, …
-  hooks/         # useFieldMotion (landscape motion), useReveal, useScrollProgress, useActiveSection
-  lib/           # Helpers: responsive images, links, section list, tool logos
+  components/    # World, Zone, Parts, Nav (the HUD), Scope, HeroBoard, ProjectDialog, Tilt, …
+  hooks/         # useHeroEntrance, useOnLive (run something when the world reaches an element)
+  lib/           # world engine, landscape, pixel art, coins, scope, 3D board, images, tool logos
   styles/        # Global tokens and base styles
   assets/images/ # Source photos (optimized at build time)
 scripts/

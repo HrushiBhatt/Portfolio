@@ -8,6 +8,18 @@
 @import 'tailwindcss/utilities.css' layer(utilities);
 
 /*
+ * `world:` applies on large screens with motion allowed, once scripts run: the layout where the
+ * sections sit side by side and scrolling travels sideways (lib/world.ts WORLD_QUERY).
+ */
+@custom-variant world {
+  @media (min-width: 1024px) and (min-height: 680px) and (prefers-reduced-motion: no-preference) {
+    :where(.js) & {
+      @slot;
+    }
+  }
+}
+
+/*
  * The palette: a neutral black page with silkscreen-white text, gold (CH1) for whatever is live
  * (status, timeline, traces), mint (CH2) for names and places, coral for warm highlights. The colour
  * lives in the accents, the 3D board and the pixel levels. Canvases and SVGs use the same colours
@@ -168,21 +180,6 @@ html:has(dialog[open]) {
     background-size: 100% 1.5px;
   }
 
-  /* Scroll reveal: hidden only once index.html has tagged <html> with .js (hooks/useReveal) */
-  .js [data-reveal] {
-    opacity: 0;
-    translate: 0 18px;
-    transition:
-      opacity 0.6s var(--ease-out),
-      translate 0.8s var(--ease-out);
-    transition-delay: var(--reveal-delay, 0ms);
-  }
-
-  .js [data-reveal].is-visible {
-    opacity: 1;
-    translate: none;
-  }
-
   /* Dialogs fade and settle in, and fade back out */
   .modal {
     opacity: 0;
@@ -227,16 +224,11 @@ html:has(dialog[open]) {
   }
 }
 
-/* ─── Scope (components/Scope.tsx, components/SignalDivider.tsx) ────────── */
+/* ─── Scope (components/Scope.tsx) ────────────────────────────────────── */
 
 /* The graticule fades out toward the screen's edges */
 .scope-graticule {
   mask-image: radial-gradient(ellipse 75% 70% at 55% 60%, #000 30%, transparent 100%);
-}
-
-/* The divider's travelling pulse glows like the main trace */
-.signal-pulse {
-  filter: drop-shadow(0 0 4px rgb(255 207 90 / 0.65));
 }
 
 /* A warm glow rising from the bottom of the scope screens (hero and contact) */
@@ -313,11 +305,6 @@ html:has(dialog[open]) {
     scroll-behavior: auto;
   }
 
-  .js [data-reveal] {
-    opacity: 1;
-    translate: none;
-  }
-
   *,
   *::before,
   *::after {
@@ -340,17 +327,6 @@ html:has(dialog[open]) {
     opacity: 0;
     translate: 0 12px;
   }
-}
-
-/* The section headings' tile wipe (components/Section.tsx): shown only when scripts run, never for reduced motion */
-.tile-mask {
-  display: none;
-  grid-template-columns: repeat(16, 1fr);
-  grid-template-rows: repeat(4, 1fr);
-}
-
-.js:not(.reduced) .tile-mask {
-  display: grid;
 }
 
 /* The hero's 3D board fades in once three.js has drawn it (components/HeroBoard.tsx) */
@@ -418,5 +394,761 @@ html:has(dialog[open]) {
   .depth-layer {
     transform: none;
     translate: none;
+  }
+}
+
+/* ─── Nav level map (components/Nav.tsx) ───────────────────────────────── */
+
+/* The gold trace the runner leaves along the bar's bottom edge, and the runner standing on it */
+.nav-trail,
+.nav-runner {
+  display: none;
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  pointer-events: none;
+  transition: opacity 0.3s var(--ease-out);
+}
+
+.nav-trail {
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--color-ch1) 40%);
+  box-shadow: 0 0 8px rgb(255 207 90 / 0.5);
+}
+
+.nav-runner {
+  width: 16px;
+  height: 22px;
+  margin-left: -8px;
+  image-rendering: pixelated;
+}
+
+@media (min-width: 768px) {
+  .js:not(.reduced) .nav-trail,
+  .js:not(.reduced) .nav-runner {
+    display: block;
+  }
+
+  /* The runner marks the current section, so the underline is only for reduced motion */
+  .js:not(.reduced) .nav-underline {
+    display: none;
+  }
+}
+
+/* HUD beside the name: coins and score */
+.hud {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--color-ch1);
+}
+
+.hud-coins {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  animation: coin-bump 0.35s var(--ease-out);
+}
+
+@keyframes coin-bump {
+  from {
+    translate: 0 -5px;
+    scale: 1.25;
+  }
+}
+
+/* ─── The world (components/World.tsx, lib/world.ts, lib/worldScene.ts) ── */
+
+/*
+ * Stacked by default (phones, tablets, reduced motion, no scripts): the sections run down the page
+ * over the pixel landscape. The `world` media block at the end sets them side by side.
+ */
+.world {
+  position: relative;
+}
+
+.world-view {
+  position: relative;
+  isolation: isolate;
+}
+
+.world-backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+
+.world-track {
+  position: relative;
+  z-index: 1;
+}
+
+.zone {
+  position: relative;
+  padding-block: clamp(96px, 14vw, 150px);
+}
+
+.zone.zone-top {
+  padding-block: 0;
+}
+
+.zone-row {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px;
+  width: 100%;
+  max-width: calc(var(--measure) + 2 * var(--gutter));
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.zone-tag {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  color: var(--color-ch1);
+  text-shadow: 0 2px 0 rgb(0 0 0 / 0.4);
+}
+
+.zone-title {
+  margin-top: 6px;
+  font-size: clamp(64px, 15vw, 150px);
+  line-height: 0.86;
+  color: var(--color-ink);
+  text-shadow:
+    3px 3px 0 rgb(20 8 40 / 0.55),
+    6px 6px 0 rgb(20 8 40 / 0.3);
+}
+
+.zone-lede {
+  margin-top: 18px;
+  max-width: 30ch;
+  font-size: 18px;
+  line-height: 1.45;
+  font-weight: 500;
+  color: rgb(244 244 245 / 0.9);
+  text-shadow: 0 1px 12px rgb(0 0 0 / 0.5);
+}
+
+/* An LED matrix above each section's name: ripples when reached, then twinkles */
+.led-matrix {
+  display: grid;
+  grid-template-columns: repeat(14, 6px);
+  gap: 6px;
+  width: max-content;
+  margin-bottom: 18px;
+}
+
+.led {
+  width: 6px;
+  height: 6px;
+  border-radius: 1px;
+  background: rgb(244 244 245 / 0.22);
+}
+
+.zone-intro.is-live .led:nth-child(5n + 2) {
+  animation: led 2.4s ease-in-out infinite;
+}
+
+.zone-intro.is-live .led:nth-child(7n + 3) {
+  animation: led 3.1s 0.6s ease-in-out infinite;
+}
+
+.zone-intro.is-live .led:nth-child(11n) {
+  animation: led 1.9s 1.1s ease-in-out infinite;
+}
+
+@keyframes led {
+  50% {
+    background: var(--color-ch1);
+    box-shadow: 0 0 8px var(--color-ch1);
+  }
+}
+
+/* Floating parts (components/Parts.tsx) */
+.parts {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.part {
+  position: absolute;
+  display: block;
+  will-change: transform;
+}
+
+.part svg {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(0 14px 18px rgb(0 0 0 / 0.35));
+}
+
+.part-led svg {
+  filter: drop-shadow(0 0 14px rgb(111 240 208 / 0.75));
+}
+
+@media (max-width: 767px) {
+  .part {
+    opacity: 0.5;
+    scale: 0.65;
+  }
+}
+
+/* Panels: the dark cards that carry the reading over the bright skies */
+@layer components {
+  .panel {
+    position: relative;
+    border-radius: 26px;
+    padding: clamp(22px, 2.3vw, 32px);
+    background: rgb(12 10 22 / 0.92);
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.09),
+      0 50px 90px -50px rgb(0 0 0 / 0.9);
+  }
+}
+
+/* "+100" floating up off a card the first time you reach it (lib/world) */
+.score-pop {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  z-index: 30;
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--color-ch1);
+  text-shadow: 0 2px 0 rgb(0 0 0 / 0.55);
+  pointer-events: none;
+  animation: score-pop 1.2s var(--ease-out) forwards;
+}
+
+@keyframes score-pop {
+  from {
+    opacity: 0;
+    translate: -50% 12px;
+    scale: 0.6;
+  }
+
+  18% {
+    opacity: 1;
+    scale: 1.2;
+  }
+
+  to {
+    opacity: 0;
+    translate: -50% -56px;
+    scale: 1;
+  }
+}
+
+/* Title screen prompt */
+.start-prompt {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-ch1);
+}
+
+.start-arrows {
+  display: inline-flex;
+  gap: 2px;
+  rotate: 90deg;
+}
+
+.start-arrows span {
+  animation: arrow-step 1.2s steps(1) infinite;
+}
+
+.start-arrows span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.start-arrows span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes arrow-step {
+  50% {
+    opacity: 0.2;
+  }
+}
+
+/* Experience: checkpoints along a trace */
+.timeline {
+  position: relative;
+  padding-left: 40px;
+}
+
+.timeline-list {
+  display: grid;
+  gap: 40px;
+}
+
+.timeline-trace {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.trace-base,
+.trace-live {
+  fill: none;
+  stroke-width: 3.5;
+  stroke-linejoin: round;
+}
+
+.trace-base {
+  stroke: rgb(244 244 245 / 0.16);
+}
+
+.trace-live {
+  stroke: var(--color-ch1);
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  filter: drop-shadow(0 0 6px rgb(255 207 90 / 0.7));
+}
+
+.trace-probe {
+  fill: #fff6d6;
+  filter: drop-shadow(0 0 8px var(--color-ch1)) drop-shadow(0 0 16px var(--color-ch1));
+  transition: opacity 0.3s;
+}
+
+.role-card {
+  max-width: 560px;
+}
+
+/* A checkpoint flag on each card: raised once reached, gold for current roles */
+.checkpoint {
+  position: absolute;
+  top: -40px;
+  left: 30px;
+  width: 3px;
+  height: 42px;
+  border-radius: 2px;
+  background: #d7d9de;
+}
+
+.checkpoint-flag {
+  position: absolute;
+  top: 0;
+  left: 3px;
+  width: 26px;
+  height: 17px;
+  background: var(--color-ch2);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+  transform-origin: left center;
+  transition:
+    translate 0.7s var(--ease-out),
+    scale 0.7s var(--ease-out);
+}
+
+.is-current .checkpoint-flag {
+  background: var(--color-ch1);
+}
+
+html[data-world='world'] .role-card:not(.is-live) .checkpoint-flag,
+html[data-world='stack'] .role-card:not(.is-live) .checkpoint-flag {
+  translate: 0 22px;
+  scale: 0.3 1;
+}
+
+/* Projects: stages in a row to swipe (stacked) or on the world's track */
+.stage {
+  --card: min(86vw, 560px);
+  position: relative;
+  margin-inline: calc(50% - 50vw);
+}
+
+.stage-track {
+  position: relative;
+  display: flex;
+  gap: clamp(16px, 3vw, 40px);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  padding: 24px calc(50vw - var(--card) / 2) 40px;
+}
+
+.stage-track::-webkit-scrollbar {
+  display: none;
+}
+
+.stage-card {
+  position: relative;
+  flex: none;
+  width: var(--card);
+  scroll-snap-align: center;
+}
+
+.stage-frame {
+  will-change: transform;
+}
+
+.stage-badge {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 2;
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: rgb(10 10 11 / 0.82);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--color-ch1);
+}
+
+.stage-map {
+  position: relative;
+  width: min(520px, calc(100vw - 2 * var(--gutter)));
+  margin: 8px auto 0;
+}
+
+.stage-runner {
+  position: absolute;
+  bottom: calc(50% + 2px);
+  left: calc(var(--stage) * 100%);
+  width: 24px;
+  height: 33px;
+  translate: -50% 0;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+/* About */
+.player-card {
+  position: relative;
+  max-width: 360px;
+}
+
+.player-plate {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 2;
+  padding: 48px 22px 20px;
+  background: linear-gradient(to top, rgb(8 6 16 / 0.92), transparent);
+}
+
+.about-facts {
+  max-width: 560px;
+}
+
+.about-quests {
+  display: grid;
+  gap: 12px;
+  align-content: center;
+  max-width: 420px;
+}
+
+.quest-card {
+  display: block;
+  border-radius: 20px;
+  padding: 18px 20px;
+  text-align: left;
+  background: rgb(12 10 22 / 0.92);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.1),
+    0 30px 60px -40px rgb(0 0 0 / 0.9);
+  transition:
+    translate 0.3s var(--ease-out),
+    box-shadow 0.3s var(--ease-out);
+}
+
+.quest-card:hover {
+  translate: 0 -3px;
+  box-shadow:
+    inset 0 0 0 2px var(--color-ch1),
+    0 30px 60px -40px rgb(0 0 0 / 0.9);
+}
+
+.about-quests.is-live .quest-card {
+  animation: bob 3.2s ease-in-out infinite;
+  animation-delay: calc(var(--i, 0) * 0.5s);
+}
+
+@keyframes bob {
+  50% {
+    translate: 0 -6px;
+  }
+}
+
+.toolbox-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 22px 28px;
+  margin-top: 22px;
+}
+
+/* Leadership */
+.lead-card {
+  max-width: 480px;
+}
+
+.badge {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  padding: 6px;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 16px 30px -12px rgb(0 0 0 / 0.6);
+}
+
+.throw-field {
+  max-width: 420px;
+}
+
+.field {
+  position: relative;
+  height: 210px;
+  margin-top: 16px;
+  overflow: hidden;
+  border-radius: 18px;
+  background: repeating-linear-gradient(90deg, #1f5a3a 0 30px, #1a5034 30px 60px);
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.3);
+}
+
+.field-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: rgb(255 255 255 / 0.35);
+}
+
+.disc {
+  position: absolute;
+  top: 50%;
+  left: 24px;
+  width: 62px;
+  height: 62px;
+  margin-top: -31px;
+  border-radius: 50%;
+  touch-action: none;
+}
+
+.disc-body,
+.disc-body svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.disc-body svg {
+  filter: drop-shadow(0 10px 8px rgb(0 0 0 / 0.4));
+}
+
+/* Contact */
+.contact-panel {
+  max-width: 560px;
+}
+
+.zone-footer {
+  position: relative;
+  z-index: 1;
+  padding-top: 64px;
+}
+
+.achievement {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 60;
+  padding: 16px 20px;
+  border-radius: 18px;
+  background: rgb(12 10 22 / 0.95);
+  box-shadow:
+    inset 0 0 0 2px var(--color-ch1),
+    0 30px 60px -30px rgb(0 0 0 / 0.9);
+  animation: achievement 5.2s var(--ease-out) both;
+}
+
+@keyframes achievement {
+  from {
+    opacity: 0;
+    translate: 0 40px;
+    scale: 0.8;
+  }
+
+  8%,
+  88% {
+    opacity: 1;
+    translate: none;
+    scale: 1;
+  }
+
+  to {
+    opacity: 0;
+    translate: 0 20px;
+  }
+}
+
+/* ─── Sideways: the world layout (matches WORLD_QUERY in lib/world.ts) ─── */
+
+@media (min-width: 1024px) and (min-height: 680px) and (prefers-reduced-motion: no-preference) {
+  .js .world-view {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    overflow: clip;
+  }
+
+  .js .world-track {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: flex;
+    width: max-content;
+    height: 100%;
+    will-change: transform;
+  }
+
+  .js .zone {
+    flex: none;
+    display: flex;
+    height: 100%;
+    padding: 64px 0 17svh;
+  }
+
+  .js .zone.zone-top {
+    padding: 0;
+  }
+
+  .js .zone-row {
+    display: flex;
+    align-items: center;
+    gap: clamp(64px, 6vw, 120px);
+    width: auto;
+    max-width: none;
+    height: 100%;
+    margin: 0;
+    padding-inline: clamp(96px, 9vw, 170px);
+  }
+
+  .js .zone-intro {
+    flex: none;
+    width: clamp(360px, 30vw, 480px);
+  }
+
+  .js .zone-title {
+    font-size: clamp(80px, 8.4vw, 150px);
+  }
+
+  .js .zone-row > *,
+  .js .timeline-list > * {
+    flex: none;
+  }
+
+  .js .timeline {
+    padding-left: 0;
+  }
+
+  .js .timeline-list {
+    display: flex;
+    align-items: center;
+    gap: clamp(56px, 5vw, 100px);
+  }
+
+  .js .role-card {
+    width: clamp(380px, 30vw, 450px);
+    max-width: none;
+  }
+
+  .js .stage {
+    --card: max(640px, min(800px, 58vw));
+    margin-inline: 0;
+  }
+
+  .js .stage-track {
+    gap: clamp(64px, 6vw, 120px);
+    overflow: visible;
+    scroll-snap-type: none;
+    padding: 0;
+  }
+
+  .js .stage-map {
+    display: none;
+  }
+
+  .js .player-card {
+    width: clamp(280px, 22vw, 340px);
+  }
+
+  .js .about-facts {
+    width: clamp(440px, 34vw, 540px);
+  }
+
+  .js .about-quests {
+    width: 330px;
+  }
+
+  .js .toolbox {
+    width: min(820px, 58vw);
+  }
+
+  .js .lead-card {
+    width: clamp(360px, 28vw, 420px);
+  }
+
+  .js .throw-field {
+    width: 380px;
+  }
+
+  .js .start-arrows {
+    rotate: none;
+  }
+
+  /* The finale fills one screen: words to the left, the finish flag in the landscape to the right */
+  .js .zone-contact {
+    width: 100vw;
+  }
+
+  .js .zone-contact .zone-row {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 28px;
+    padding-left: 12vw;
+  }
+
+  .js .zone-contact .zone-intro {
+    width: auto;
+  }
+
+  .js .zone-contact .zone-title {
+    font-size: clamp(96px, 10vw, 170px);
+  }
+
+  .js .contact-panel {
+    width: min(560px, 42vw);
+  }
+
+  .js .zone-footer {
+    position: absolute;
+    right: 0;
+    bottom: 3svh;
+    left: 0;
+    max-width: none;
+    padding: 0 6vw 0 12vw;
   }
 }

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { animate } from 'animejs';
+import { onWorldFrame } from '../lib/world';
 
 /** Below this width the board is left out: the hero needs the room, and phones the battery. */
 const MIN_WIDTH = 1024;
@@ -33,14 +34,13 @@ export function HeroBoard({ className = '' }: { className?: string }) {
       let raf = 0;
       let last = 0;
       let time = 0;
-      const hero = canvas.closest('section');
-
-      const scroll = () => {
-        if (!hero) return 0;
-        const rect = hero.getBoundingClientRect();
-        return Math.min(Math.max(-rect.top / rect.height, 0), 1);
-      };
-      const draw = () => scene.render(time, pointer, scroll(), state.enter);
+      // How far the camera has travelled away from the title screen, 0 to 1 (lib/world)
+      let away = 0;
+      const unsubscribe = onWorldFrame((frame) => {
+        const span = frame.mode === 'world' ? frame.width : frame.height;
+        away = Math.min(Math.max(frame.camera / span, 0), 1);
+      });
+      const draw = () => scene.render(time, pointer, away, state.enter);
       const loop = (now: number) => {
         raf = requestAnimationFrame(loop);
         const dt = last ? Math.min((now - last) / 1000, 0.05) : 0;
@@ -85,6 +85,7 @@ export function HeroBoard({ className = '' }: { className?: string }) {
         viewObserver.disconnect();
         window.removeEventListener('pointermove', onPointer);
         window.removeEventListener('scroll', draw);
+        unsubscribe();
         scene.dispose();
       };
     })();
